@@ -24,6 +24,9 @@ from modelkit import combined, describe, load_bodies, mesh_files  # noqa: E402
 BED_MM = (300.0, 300.0, 300.0)
 MAX_FILE_MB = 50
 SKIP_DIRS = {".git", ".github", ".claude", ".devcontainer", ".venv", "venv", "node_modules"}
+# Top-level folders that hold repo tooling, not a model project. Their files
+# still get the file checks below; they just aren't checked as projects.
+NOT_PROJECTS = {"scripts"}
 
 errors: list[str] = []
 
@@ -46,7 +49,7 @@ def check_projects(root: Path) -> None:
     if not top_readme.exists():
         fail("README.md", "missing top-level README")
     for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-        if folder.name in SKIP_DIRS or folder.name.startswith("."):
+        if folder.name in SKIP_DIRS or folder.name in NOT_PROJECTS or folder.name.startswith("."):
             continue
         rel = folder.relative_to(root)
         if not (folder / "README.md").exists():
