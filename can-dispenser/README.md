@@ -31,18 +31,20 @@ One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter)
 
 ## Rebuild
 
+Set up the pinned build tools once from the repo root (see [DEVELOPMENT.md](../DEVELOPMENT.md)), then build from `source/`:
+
 ```sh
-pip install shapely matplotlib solidcraft
-cd source
-python3 gen_profiles.py   # writes profiles.json (edit the P dict for slope, can size, lip, rails, ties)
-python3 build_cmds.py     # writes batch1.json (the build) and run_local.json (build plus checks)
-solidcraft run run_local.json --save can-dispenser.sc --out can-dispenser.step
+scripts/setup.sh
+cd can-dispenser/source
+../../.venv/bin/python gen_profiles.py   # writes profiles.json (edit the P dict for slope, can size, lip, rails, ties)
+../../.venv/bin/python build_cmds.py     # writes batch1.json (the build) and run_local.json (build plus checks)
+../../.venv/bin/solidcraft run run_local.json --save can-dispenser.sc --out can-dispenser.step
 ```
 
 To make the print files, export each body as an STL laid on its print face (`file.export` with `bodies` and `lay_on_print_faces: true`) into a folder, then:
 
 ```sh
-python3 make_plate.py STL_FOLDER can-dispenser.3mf plate.png
+../../.venv/bin/python make_plate.py STL_FOLDER can-dispenser.3mf plate.png
 ```
 
 `batch_full.json` is the build as committed (the same commands as `batch1.json`).
