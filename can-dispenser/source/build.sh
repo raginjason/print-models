@@ -15,4 +15,6 @@ rm -f ../cad/can-dispenser.sc.bak    # the CLI keeps the previous save beside th
 $py layout_3mf.py ../print/can-dispenser.3mf
 $sc snapshot --in ../cad/can-dispenser.sc --out ../images/iso.png --view iso --width 1200 --height 800
 $sc snapshot --in ../cad/can-dispenser.sc --out ../images/front_side.png --view front --no-grid --width 1000 --height 600
+$sc snapshot --in ../cad/can-dispenser.sc --out ../images/front.png --view left --no-grid --width 900 --height 600
+$sc snapshot --in ../cad/can-dispenser.sc --out ../images/top_shelf.png --view top --section z=99 --no-grid --width 1000 --height 700
 echo "built; check results are in source/checks.json"
