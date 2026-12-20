@@ -36,7 +36,7 @@ Agents usually post through the maintainer's GitHub account, so the account name
 ## Changing a model
 
 - **Edit the source, then regenerate.** Files in `print/`, `cad/`, `images/` and generated command files in `source/` are outputs. Change the parameters or scripts in `source/`, rebuild, and re-export every output in the same commit, so the files never disagree with each other. Don't hand-edit an STL, 3MF, STEP or `.sc`.
-- **Build with the SolidCraft CLI** (`pip install solidcraft`, then `solidcraft run ...`) when other threads may be working at the same time. The hosted SolidCraft server holds one shared design, so parallel threads overwrite each other there.
+- **Build with the SolidCraft CLI** (run `scripts/setup.sh` once, then `.venv/bin/solidcraft run ...`; see [DEVELOPMENT.md](DEVELOPMENT.md)) when other threads may be working at the same time. The hosted SolidCraft server holds one shared design, so parallel threads overwrite each other there.
 - **Units are millimetres and degrees.** Keep sizes as named parameters, not loose numbers.
 - **Keep the project README current** when size, parts, weight or rebuild steps change.
 
@@ -77,7 +77,7 @@ Several threads often work issues on the same project at once, all from the same
 
 ## Dev environment and CI
 
-- If the repo has a dev environment setup (a devcontainer, a setup script or a requirements file), use it so every thread builds with the same tools. Otherwise install what the project README's Rebuild section lists.
+- Run `scripts/setup.sh` from the repo root before you build, so every thread builds with the same pinned tools (`scripts/setup.sh --check` only reports whether it's ready). Then use `.venv/bin/python` and `.venv/bin/solidcraft`. [DEVELOPMENT.md](DEVELOPMENT.md) has the details and the devcontainer.
 - If `.github/workflows/` has CI, a PR must pass it before it is ready. Fix the cause of a failure; never skip or weaken a check to get it green.
 
 ## Repo hygiene

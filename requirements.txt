@@ -1,0 +1,6 @@
+# Python packages the model build scripts need. Install with scripts/setup.sh.
+# solidcraft is pinned exactly: a new version can change the exported geometry.
+solidcraft==0.68.0
+shapely==2.2.0
+numpy==2.5.3
+matplotlib==3.11.2
