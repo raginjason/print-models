@@ -2,14 +2,14 @@
 
 One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter). Cans roll back on the top shelf, around a curved channel at the back (no free fall), and forward to a curved 25 mm front lip. Feet run side to side so it sits across a wire shelf.
 
-- Size: about 283 mm deep, 139 mm wide, 128 mm tall (fits an 11.5 in deep fridge shelf)
+- Size: about 282 mm deep, 139 mm wide, 128 mm tall (fits an 11.5 in deep fridge shelf)
 - Shelves slope 2 degrees; walls are 3 mm with windows to save plastic
 - Side walls stop at the top-row cans' centre line (half a can above the top shelf at the front); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
 - Seven flat PLA parts, all on one 300 x 300 plate (Creality K1 Max), no supports, tallest part 33 mm:
   - Left and right walls: each lies on its outer face. Rails stand 30 mm in from each wall and carry the can ends; the middle of the lane is open, so a can is easy to grab at the front
   - Four foot ties: bars that run across the lane under the rails. Each wall has a stub at each foot that drops into a slot at the tie's end (glue it)
   - Back tie: a bar behind the back curve near the top; its tenons go through a square hole in each wall (glue it)
-- About 290 g of PLA solid volume
+- About 283 g of PLA solid volume
 
 ![Render](images/iso.png)
 

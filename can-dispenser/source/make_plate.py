@@ -25,26 +25,34 @@ s={n:size(t) for n,t in parts.items()}
 # walls must lie with their long side along X
 for n in ['LeftWall','RightWall']:
     if s[n][0]<s[n][1]: parts[n]=place(parts[n],True); s[n]=size(parts[n])
-lay={}
-y=2.0
-lay['LeftWall']=place(parts['LeftWall'],at=(1,y)); y+=s['LeftWall'][1]+3
-# a row of two ties between the walls, along X
 def tie_along_x(n):
     t=parts[n]; return place(t, size(t)[0]<size(t)[1])
-row=['FootTie4','BackTie']
-x=1.0
-for n in row:
-    t=tie_along_x(n); lay[n]=place(t,at=(x,y)); x+=size(t)[0]+3
-y+=max(size(lay[n])[1] for n in row)+3
-lay['RightWall']=place(parts['RightWall'],at=(1,y))
-# the rest stand in columns past the walls' back ends, along Y
-xw=max(lay['LeftWall'][...,0].max(),lay['RightWall'][...,0].max())+2
-cols=[['FootTie1','FootTie2'],['FootTie3']]
-for col in cols:
-    yy=2.0; wmax=0
-    for n in col:
-        t=parts[n]; t=place(t, size(t)[1]<size(t)[0]); lay[n]=place(t,at=(xw,yy)); yy+=size(t)[1]+4; wmax=max(wmax,size(t)[0])
-    xw+=wmax+2
+def layout(rows, cols):
+    """Left wall at the bottom, rows of ties along X between the walls, the right wall above
+    them; any ties left over stand in columns past the walls' back ends, along Y."""
+    lay={}; y=2.0
+    lay['LeftWall']=place(parts['LeftWall'],at=(1,y)); y+=s['LeftWall'][1]+3
+    for row in rows:
+        x=1.0
+        for n in row:
+            t=tie_along_x(n); lay[n]=place(t,at=(x,y)); x+=size(t)[0]+3
+        y+=max(size(lay[n])[1] for n in row)+3
+    lay['RightWall']=place(parts['RightWall'],at=(1,y))
+    xw=max(lay['LeftWall'][...,0].max(),lay['RightWall'][...,0].max())+2
+    for col in cols:
+        yy=2.0; wmax=0
+        for n in col:
+            t=parts[n]; t=place(t, size(t)[1]<size(t)[0]); lay[n]=place(t,at=(xw,yy)); yy+=size(t)[1]+4; wmax=max(wmax,size(t)[0])
+        xw+=wmax+2
+    return lay
+def span(lay):
+    v=np.concatenate([t.reshape(-1,3) for t in lay.values()]); return v.max(0)-v.min(0)
+# the first layout that fits: tall walls leave room for columns of ties past their back
+# ends; long, low walls leave room for every tie between them instead
+for rows,cols in [([['FootTie4','BackTie']],[['FootTie1','FootTie2'],['FootTie3']]),
+                  ([['FootTie4','BackTie'],['FootTie1','FootTie2'],['FootTie3']],[])]:
+    lay=layout(rows,cols)
+    if (span(lay)[:2]<=BED).all(): break
 allv=np.concatenate([t.reshape(-1,3) for t in lay.values()])
 mn,mx=allv.min(0),allv.max(0)
 off=np.array([(BED-(mx[0]-mn[0]))/2-mn[0],(BED-(mx[1]-mn[1]))/2-mn[1],0])   # centre the layout on the plate
