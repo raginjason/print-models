@@ -1,6 +1,8 @@
 """SolidCraft commands for the v7 flat-pack can dispenser, from profiles.json.
-Bodies: LeftWall, RightWall (each a wall plate with rails), FootTie1..4, BackTie.
-y = across the lane: left wall 0..wall, lane wall..wall+lane, right wall after it."""
+Bodies: LeftWall, RightWall (each a wall plate with rails and a guide rib), FootTie1..4, BackTie.
+y = across the lane: left wall 0..wall, lane wall..wall+lane, right wall after it.
+Writes batch_full.json (the design), run_local.json (the design plus checks) and export.json
+(print faces and the files in print/ and cad/, run on the saved design)."""
 import json
 d=json.load(open('profiles.json'))
 P=d['P']; info=d['info']
@@ -9,21 +11,31 @@ def sk(name, rings):
     cmds=[{"command":"sketch.create","params":{"plane":"XZ","name":name}}]
     n=0
     for r in rings:
-        cmds.append({"command":"sketch.line","params":{"points":[[round(x,2),round(-z,2)] for x,z in r],"closed":True}})
-        n+=len(r)
+        pts=[]
+        for x,z in r:                        # points that round to the same 0.01 mm would make a zero-length line
+            q=[round(x,2),round(-z,2)]
+            if not pts or q!=pts[-1]: pts.append(q)
+        if len(pts)>1 and pts[0]==pts[-1]: pts.pop()
+        cmds.append({"command":"sketch.line","params":{"points":pts,"closed":True}})
+        n+=len(pts)
     cmds.append({"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,n+1)],"fixed":True}})
     cmds.append({"command":"sketch.finish","params":{}})
     return cmds
 w=P['wall_t']; L=P['lane']; c=P['clear']; ch=P['cheek']
 c_=[{"command":"parameters.add","params":{"name":"wall","expression":f"{w} mm"}},
     {"command":"parameters.add","params":{"name":"lane","expression":f"{L} mm"}},
-    {"command":"parameters.add","params":{"name":"rail","expression":f"{P['rail']} mm"}}]
+    {"command":"parameters.add","params":{"name":"rail","expression":f"{P['rail']} mm"}},
+    {"command":"parameters.add","params":{"name":"rib","expression":f"{P['rib_t']} mm"}}]
 c_+=sk("WallSketch",d['wall'])
 c_+=sk("RailsSketch",d['rails'])
 c_+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","distance":"wall","operation":"new","name":"LeftWallPlate","body_name":"LeftWall"}},
      {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall","distance":"rail","operation":"join","targets":["LeftWall"],"name":"LeftRails"}},
      {"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"wall + lane","distance":"wall","operation":"new","name":"RightWallPlate","body_name":"RightWall"}},
      {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall + lane - rail","distance":"rail","operation":"join","targets":["RightWall"],"name":"RightRails"}}]
+# guide ribs (issue #1): one band on each wall along the can-centre path, wall + rib deep, so it crosses the windows
+c_+=sk("RibSketch",d['ribs'])
+c_+=[{"command":"solid.extrude","params":{"sketch":"RibSketch","distance":"wall + rib","operation":"join","targets":["LeftWall"],"name":"LeftGuideRib"}},
+     {"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"wall + lane - rib","distance":"rib + wall","operation":"join","targets":["RightWall"],"name":"RightGuideRib"}}]
 # foot ties: bar from z=0 under the rails, slot at each end for the wall stub
 Wtot=2*w+L
 for i,t in enumerate(info['ties'],1):
@@ -41,10 +53,11 @@ bx0,bx1,bz0,bz1,th=bt['x0'],bt['x1'],bt['z0'],bt['z1'],bt['ten_h']
 c_+=[{"command":"solid.box","params":{"length":r2(bx1-bx0),"width":L,"height":r2(bz1-bz0),"corner":[bx0,w,bz0],"operation":"new","body_name":"BackTie","name":"BackTie"}},
      {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,0,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonL"}},
      {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,w+L,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonR"}}]
-json.dump({"commands":c_},open('batch1.json','w'),separators=(',',':'))
+json.dump({"commands":c_},open('batch_full.json','w'),separators=(',',':'))
 # expected volumes (mm3)
 rail=P['rail']
-v_wall=info['wall_area']*w+info['rails_area']*rail
+# rib volume added = rib area * rib + the rib's area that lies over windows * wall
+v_wall=info['wall_area']*w+info['rails_area']*rail+info['rib_area']*P['rib_t']+info['rib_over_windows']*w
 v_ties=sum((t['x1']-t['x0'])*(t['h']*(Wtot+2*(ch+c)) - 2*(w+2*c)*t['slot'] - ((L-2*P['rail']-10)*(t['h']-P['tie_mid_h']) if t['h']>P['tie_mid_h']+4 else 0)) for t in info['ties'])
 v_bt=(bx1-bx0)*((bz1-bz0)*L+2*w*th)
 print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),total=round(2*v_wall+v_ties+v_bt,1))))
@@ -60,3 +73,11 @@ for i,t in enumerate(info['ties'],1):
 chk.append({"command":"body.print_face","params":{"body":"BackTie","point":[bx0+4,60,bz0]}})
 chk.append({"command":"body.print_faces","params":{}})
 json.dump({"commands":c_+chk},open('run_local.json','w'),separators=(',',':'))
+
+# export.json: print faces, then one STL per part laid on its print face and the STEP (paths from source/)
+faces=[c for c in chk if c['command']=='body.print_face']
+names={"LeftWall":"left-wall","RightWall":"right-wall","FootTie1":"foot-tie-1","FootTie2":"foot-tie-2",
+       "FootTie3":"foot-tie-3","FootTie4":"foot-tie-4","BackTie":"back-tie"}
+exports=[{"command":"file.export_stl","params":{"path":f"../print/{f}.stl","bodies":[b],"lay_on_print_faces":True}} for b,f in names.items()]
+exports.append({"command":"file.export","params":{"path":"../cad/can-dispenser.step","format":"step"}})
+json.dump({"commands":faces+exports},open('export.json','w'),indent=1)

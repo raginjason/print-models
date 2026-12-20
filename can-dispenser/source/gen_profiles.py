@@ -16,7 +16,7 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=128.0, x_top_front=48.0,
          wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
-         clear=0.15,
+         clear=0.15, rib_w=6.0, rib_t=1.2,
          # v7 flat-pack
          wall_t=3.0, lane=127.0, rail=30.0,       # rail = how far each rail reaches in from its wall
          tie_gap=0.3,                             # gap between a foot tie's top and the rail above it
@@ -80,11 +80,29 @@ lug=unary_union([box(bx-m, bz0-m, bx+P['btie_t']+m, Hw)]+[LineString(arc(U,Ro-0.
 mortise=box(bx-c, bz0-c, bx+P['btie_t']+c, bz0+P['ten_h']+c)
 
 # wall outline (1 mm inside the rails' outer edges, so the union keeps the rails' own edges: no slivers)
+# top rail (issues #1 and #3): along the top shelf the wall stops at the guide rib's top edge, half a rib
+# above the top-row cans' centre line, so the rail and the rib are one piece and the rail follows the
+# shelf's slope. Behind the shelf it rises to the back curve, which still stops at Hw.
+rail_top=lambda x: yt(x)+R+P['rib_w']/2
 a_out_top=math.degrees(math.asin((Hw-U[1])/Ro))
 outline=(arc(C,P['lip_r']+t-1,a_lip+2,270.0)+[(xc,yb(xc)-P['tb']+1)]+arc(U,Ro-1,-90.0,a_out_top)
-         +[(P['wall_front_top_x'],Hw)])
+         +[(xc,rail_top(xc)),(P['wall_front_top_x'],rail_top(P['wall_front_top_x']))])
 solid_bits=unary_union([rails]+stubs+[lug])
 wall=unary_union([Polygon(outline),solid_bits]).buffer(0)
+# guide ribs (issue #1): a band along the can-centre path on each wall, rib_t proud of the wall's inner
+# face and as deep as the wall plus rib, so it bars across the windows (the windows stay as they were).
+# A can end only touches the walls at its rim; the ribs meet the rim at its front and back, keep it
+# off the window edges and hold the can square.
+def rib_path():
+    pts=[(x, yt(x)+R) for x in [i*0.5 for i in range(0, int(xc*2)+1)]]            # top row, front to back
+    for i in range(1,181):                                                         # back turn, top to bottom
+        a=90-i; f=min(1.0,(90-a)/45.0)
+        r=(R+P['tt']/2)+f*((Ri-R)-(R+P['tt']/2))                                    # leaves the shelf end cap, then rides the guide
+        pts.append((U[0]+r*math.cos(math.radians(a)), U[1]+r*math.sin(math.radians(a))))
+    pts+=[(x, yb(x)+R) for x in [xc-i*0.5 for i in range(1, int(xc*2)+1)]]         # bottom row, back to front
+    return LineString(pts)
+ribs=rib_path().buffer(P['rib_w']/2, cap_style=1, quad_segs=4).intersection(wall).buffer(0)
+ribs=ribs.difference(rails.buffer(0.5)).buffer(0)
 # windows
 inner=wall.buffer(-P['win_margin'],join_style=2).difference(solid_bits.buffer(P['win_member_gap'],join_style=2))
 webs=unary_union([box(x,-10,x+P['web'],300) for x in [P['web_pitch']*k for k in range(1,6)]])
@@ -97,6 +115,7 @@ for g in pieces:
     for h in getattr(g2,'geoms',[g2]):
         if h.area>400: wins.append(h.simplify(0.05))
 wall_w=wall.difference(unary_union(wins)).difference(mortise).simplify(0.02)
+ribs=ribs.simplify(0.02)
 
 def rings(poly):
     out=[]
@@ -105,16 +124,16 @@ def rings(poly):
         for i in g.interiors: out.append([list(c) for c in i.coords[:-1]])
     return out
 info=dict(Ri=Ri,Ro=Ro,U=U,C=C,a_lip=a_lip,
-          wall_area=wall_w.area, rails_area=rails.area,
+          wall_area=wall_w.area, rails_area=rails.area, rib_area=ribs.area, rib_over_windows=ribs.intersection(unary_union(wins)).area,
           wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie,
           wall_parts=len(getattr(wall_w,'geoms',[wall_w])),
-          npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,rails=rails).items()})
-json.dump(dict(P=P,info=info,wall=rings(wall_w),rails=rings(rails)),open('profiles.json','w'))
+          npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,rails=rails,ribs=ribs).items()})
+json.dump(dict(P=P,info=info,wall=rings(wall_w),rails=rings(rails),ribs=rings(ribs)),open('profiles.json','w'))
 print(json.dumps(info,indent=1))
 # picture for a look
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 fig,ax=plt.subplots(figsize=(12,6.5))
-for poly,col in [(wall_w,'#cfe0f5'),(rails,'tab:blue')]:
+for poly,col in [(wall_w,'#cfe0f5'),(rails,'tab:blue'),(ribs,'tab:green')]:
     for g in getattr(poly,'geoms',[poly]):
         ax.fill(*g.exterior.xy,color=col)
         for i in g.interiors: ax.fill(*i.xy,color='white')

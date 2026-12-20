@@ -2,14 +2,15 @@
 
 One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter). Cans roll back on the top shelf, around a curved channel at the back (no free fall), and forward to a curved 25 mm front lip. Feet run side to side so it sits across a wire shelf.
 
-- Size: about 282 mm deep, 139 mm wide, 128 mm tall (fits an 11.5 in deep fridge shelf)
+- Size: about 282 mm deep, 139 mm wide, 132 mm tall at the front (fits an 11.5 in deep fridge shelf)
 - Shelves slope 2 degrees; walls are 3 mm with windows to save plastic
-- Side walls stop at the top-row cans' centre line (half a can above the top shelf at the front); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
+- The top rail sits 3 mm above the top-row cans' centre line and follows the shelf's slope (132 mm high at the front, 126 mm where the shelf ends); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
+- A 6 mm guide rib runs along each wall at can-centre height, 1.2 mm proud; along the top shelf it forms the top rail, then it runs round the back curve and along the bottom shelf, so cans stay square (124.6 mm between ribs for a 122.7 mm can) and their rims can't catch on the window edges
 - Seven flat PLA parts, all on one 300 x 300 plate (Creality K1 Max), no supports, tallest part 33 mm:
   - Left and right walls: each lies on its outer face. Rails stand 30 mm in from each wall and carry the can ends; the middle of the lane is open, so a can is easy to grab at the front
   - Four foot ties: bars that run across the lane under the rails. Each wall has a stub at each foot that drops into a slot at the tie's end (glue it)
   - Back tie: a bar behind the back curve near the top; its tenons go through a square hole in each wall (glue it)
-- About 283 g of PLA solid volume
+- About 303 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 ![Render](images/iso.png)
 
@@ -27,24 +28,18 @@ One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter)
 - `print/*.stl`: one STL per part, lying on its print face
 - `cad/can-dispenser.sc`: SolidCraft design with feature history and parameters (`rail` sets how far the rails reach in)
 - `cad/can-dispenser.step`: exact solid geometry for other CAD programs
-- `source/`: Python that generates the side profile (`gen_profiles.py`), the SolidCraft commands (`build_cmds.py`), the plate layout (`make_plate.py`) and the render (`render_iso.py`)
+- `source/`: the scripts that generate everything above (see Rebuild)
 
 ## Rebuild
 
-Set up the pinned build tools once from the repo root (see [DEVELOPMENT.md](../DEVELOPMENT.md)), then build from `source/`:
-
 ```sh
-scripts/setup.sh
-cd can-dispenser/source
-../../.venv/bin/python gen_profiles.py   # writes profiles.json (edit the P dict for slope, can size, lip, rails, ties)
-../../.venv/bin/python build_cmds.py     # writes batch1.json (the build) and run_local.json (build plus checks)
-../../.venv/bin/solidcraft run run_local.json --save can-dispenser.sc --out can-dispenser.step
+scripts/setup.sh            # from the repo root, once: the pinned tools in .venv (see DEVELOPMENT.md)
+can-dispenser/source/build.sh
 ```
 
-To make the print files, export each body as an STL laid on its print face (`file.export` with `bodies` and `lay_on_print_faces: true`) into a folder, then:
+`build.sh` regenerates every file in `print/`, `cad/` and `images/` from the scripts in `source/`. The same source gives the same files, except the model cache inside the `.sc`, which `solidcraft textconv` leaves out of a diff:
 
-```sh
-../../.venv/bin/python make_plate.py STL_FOLDER can-dispenser.3mf plate.png
-```
-
-`batch_full.json` is the build as committed (the same commands as `batch1.json`).
+1. `gen_profiles.py` draws the side-view outlines (edit the `P` dict for slope, can size, lip, rails, ties and guide ribs).
+2. `build_cmds.py` writes `batch_full.json` (the design), `run_local.json` (design plus checks) and `export.json` (print faces and exports).
+3. The SolidCraft CLI (the version pinned in `requirements.txt`) builds and checks the design, saves `cad/can-dispenser.sc` and exports one STL per part, laid on its print face, and the STEP.
+4. `make_plate.py` lays the seven parts out on one 300 x 300 plate, writes the 3MF and draws `images/plate.png`, and `solidcraft snapshot` draws the renders.

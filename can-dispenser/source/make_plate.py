@@ -1,6 +1,7 @@
 """Lay the exported parts (one STL each, already lying on their print faces at Z=0) out on
 one 300 x 300 plate (Creality K1 Max) and write a 3MF with one object per part.
-Usage: python3 make_plate.py STL_DIR OUT.3mf OUT_PLATE.png"""
+Usage: python3 make_plate.py STL_DIR OUT.3mf OUT_PLATE.png  (STL_DIR holds left-wall.stl, foot-tie-1.stl ...)
+The 3MF is written with fixed timestamps, so a rebuild gives the same bytes."""
 import sys, struct, zipfile, numpy as np
 from xml.sax.saxutils import escape
 BED=300.0
@@ -13,7 +14,9 @@ def read_stl(p):
     a=np.frombuffer(b[84:84+n*50],dtype=np.dtype([('n','<3f4'),('v','<9f4'),('a','<u2')]))
     return a['v'].reshape(-1,3,3).astype(float)
 d=sys.argv[1]
-parts={n:read_stl(f'{d}/{n}.stl') for n in ['LeftWall','RightWall','FootTie1','FootTie2','FootTie3','FootTie4','BackTie']}
+files={'LeftWall':'left-wall','RightWall':'right-wall','FootTie1':'foot-tie-1','FootTie2':'foot-tie-2',
+       'FootTie3':'foot-tie-3','FootTie4':'foot-tie-4','BackTie':'back-tie'}
+parts={n:read_stl(f'{d}/{f}.stl') for n,f in files.items()}
 def place(tris, rot90=False, at=(0,0)):
     t=tris.copy()
     if rot90: t=t[...,[1,0,2]]*np.array([-1,1,1])
@@ -85,7 +88,9 @@ model=('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lan
 ct='<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'
 rels='<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
 with zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED) as z:
-    z.writestr('[Content_Types].xml',ct); z.writestr('_rels/.rels',rels); z.writestr('3D/3dmodel.model',model)
+    for n,data in [('[Content_Types].xml',ct),('_rels/.rels',rels),('3D/3dmodel.model',model)]:
+        info=zipfile.ZipInfo(n, date_time=(1980,1,1,0,0,0)); info.compress_type=zipfile.ZIP_DEFLATED
+        info.external_attr=0o644<<16; z.writestr(info,data)
 # plate picture (top view)
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
