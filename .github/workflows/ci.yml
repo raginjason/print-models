@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, closed]
 
 concurrency:
   # Editing the PR description re-runs only the description check, so it gets
@@ -18,7 +18,7 @@ permissions:
 jobs:
   checks:
     name: Model and repo checks
-    if: github.event.action != 'edited'
+    if: github.event.action != 'edited' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
 
   pr-description:
     name: PR description
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
 
   model-diff:
     name: Model diff pictures
-    if: github.event_name == 'pull_request' && github.event.action != 'edited'
+    if: github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     permissions:
       contents: write        # push pictures to the ci-renders branch
@@ -135,3 +135,39 @@ jobs:
           else
             gh api "repos/$REPO/issues/$PR/comments" -F body=@renders/comment.md > /dev/null
           fi
+
+  clean-up-pictures:
+    name: Remove model diff pictures
+    # When a PR merges or closes, drop its folder from the tip of ci-renders.
+    # Its comment keeps working: each picture link names the commit it was pushed in.
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove this PR's folder
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            rm -rf ../ci-renders && git worktree prune
+            if ! git fetch origin ci-renders 2>/dev/null; then
+              echo "No ci-renders branch; nothing to remove."
+              exit 0
+            fi
+            git worktree add -B ci-renders ../ci-renders FETCH_HEAD
+            if [ ! -d "../ci-renders/pr-$PR" ]; then
+              echo "No pictures for PR #$PR; nothing to remove."
+              exit 0
+            fi
+            git -C ../ci-renders rm -rq "pr-$PR"
+            git -C ../ci-renders commit -qm "Remove model diff pictures for closed PR #$PR"
+            if git -C ../ci-renders push origin ci-renders; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push the cleanup to ci-renders"
+          exit 1
