@@ -7,8 +7,8 @@ from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
 
 P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
-         lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=140.0, x_top_front=48.0,
-         wall_front_top_x=28.0, feet=[(8,16),(111,119),(192,200),(242,250)],
+         lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=128.0, x_top_front=48.0,
+         wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
          clear=0.15)
 R=P['R']; s=math.tan(math.radians(P['slope_deg'])); t=P['t']
