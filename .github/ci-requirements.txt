@@ -1,0 +1,6 @@
+# Python packages for the model checks and renders in .github/workflows/ci.yml
+trimesh==5.2.5
+numpy==2.5.5
+matplotlib==3.11.2
+lxml==6.2.1
+networkx==3.7
