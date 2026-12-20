@@ -17,6 +17,7 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
          clear=0.15, rib_w=6.0, rib_t=1.2,
+         grab_w=100.0,                            # issue #2: V notch at the top shelf's front, this wide at the front
          # v7 flat-pack
          wall_t=3.0, lane=127.0, rail=30.0,       # rail = how far each rail reaches in from its wall
          tie_gap=0.3,                             # gap between a foot tie's top and the rail above it

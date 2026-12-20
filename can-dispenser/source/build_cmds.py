@@ -36,6 +36,18 @@ c_+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","distance":"wall
 c_+=sk("RibSketch",d['ribs'])
 c_+=[{"command":"solid.extrude","params":{"sketch":"RibSketch","distance":"wall + rib","operation":"join","targets":["LeftWall"],"name":"LeftGuideRib"}},
      {"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"wall + lane - rib","distance":"rib + wall","operation":"join","targets":["RightWall"],"name":"RightGuideRib"}}]
+# easier to grab (issue #2): a V notch at the front of the top shelf, grab_w wide at the shelf's front and
+# closing at 45 degrees, so a hand fits over the front can. It trims the front of each top rail; the rest of
+# the V is the open middle of the lane. Seen in print (each wall on its outer face) the cut leans away from
+# the bed, so it needs no support. The thumb notch in the lip from #2 has nothing to cut here: the lip is
+# only on the rails, and the middle of the lane is already open below it.
+yc=w+L/2; gx=P['x_top_front']-3; h=P['grab_w']/2
+gpts=[(20,yc-h),(gx,yc-h),(gx+h,yc),(gx,yc+h),(20,yc+h)]
+c_+=[{"command":"sketch.create","params":{"plane":"XY","offset":"80 mm","name":"GrabSketch"}},
+     {"command":"sketch.line","params":{"points":[[r2(a),r2(b)] for a,b in gpts],"closed":True}},
+     {"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,len(gpts)+1)],"fixed":True}},
+     {"command":"sketch.finish","params":{}},
+     {"command":"solid.extrude","params":{"sketch":"GrabSketch","distance":25,"operation":"cut","targets":["LeftWall","RightWall"],"name":"GrabNotch"}}]
 # foot ties: bar from z=0 under the rails, slot at each end for the wall stub
 Wtot=2*w+L
 for i,t in enumerate(info['ties'],1):
