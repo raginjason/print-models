@@ -1,0 +1,60 @@
+{
+ "commands": [
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Dispenser",
+    "point": [
+     100,
+     0,
+     11
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "RightWall",
+    "point": [
+     100,
+     133,
+     11
+    ]
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/can-dispenser-main.stl",
+    "bodies": [
+     "Dispenser"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/can-dispenser-right-wall.stl",
+    "bodies": [
+     "RightWall"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "../print/can-dispenser.3mf",
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "../cad/can-dispenser.step",
+    "format": "step"
+   }
+  }
+ ]
+}
