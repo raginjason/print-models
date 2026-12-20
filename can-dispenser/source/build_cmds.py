@@ -45,7 +45,24 @@ def vents(name, offset, quads, feat):
         {"command":"solid.extrude","params":{"sketch":name,"distance":20,"operation":"cut","targets":["Dispenser"],"name":feat}}]
     return v
 c+=vents("BottomVentSketch",None,[78,157],"BottomShelfVents")
-c+=vents("TopVentSketch","80 mm",[90,158],"TopShelfVents")
+# easier to grab (issue #2): a V notch in the middle of the top shelf's front, so a hand fits over the
+# front can, and a notch in the middle of the front lip, so a thumb reaches under it. Every edge of both
+# runs at 45 degrees or is flat, so the main part still prints on its left wall without supports, and
+# both stay inside the lane, clear of the guide ribs; the lip keeps its full 25 mm at the sides.
+G=d['P']; yc=3+127/2
+def cut(name, plane, offset, pts, dist, feat):
+    return [{"command":"sketch.create","params":{"plane":plane,"offset":offset,"name":name}},
+            {"command":"sketch.line","params":{"points":[[round(a,2),round(b,2)] for a,b in pts],"closed":True}},
+            {"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,len(pts)+1)],"fixed":True}},
+            {"command":"sketch.finish","params":{}},
+            {"command":"solid.extrude","params":{"sketch":name,"distance":dist,"operation":"cut","targets":["Dispenser"],"name":feat}}]
+# top shelf, seen from above (x back, y across): open grab_w wide at the shelf's front, closing at 45 degrees
+gx=G['x_top_front']-3; h=G['grab_w']/2
+c+=cut("GrabSketch","XY","80 mm",[(20,yc-h),(gx,yc-h),(gx+h,yc),(gx,yc+h),(20,yc+h)],25,"GrabNotch")
+c+=vents("TopVentSketch","80 mm",[158],"TopShelfVents")    # the front top vent (x=90) sat where the grab notch now is
+# front lip, seen from the front (y across, z up): flat floor thumb_w wide at thumb_floor, sides at 45 degrees
+f=G['thumb_floor']; b=G['thumb_w']/2; top=60
+c+=cut("ThumbSketch","YZ","-5 mm",[(yc-b,f),(yc+b,f),(yc+b+top-f,top),(yc-b-top+f,top)],30,"ThumbNotch")
 checks=[{"command":"inspect.measure","params":{}},{"command":"inspect.interference","params":{}},
         {"command":"inspect.thickness","params":{"min":2.5}},
         {"command":"body.print_face","params":{"body":"Dispenser","point":[100,0,11]}},
