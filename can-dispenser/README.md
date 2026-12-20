@@ -5,6 +5,8 @@ One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter)
 - Size: about 274 mm deep, 133 mm wide, 128 mm tall (fits an 11.5 in deep fridge shelf)
 - Shelves slope 2 degrees; walls and shelves are 3 mm with windows to save plastic
 - Side walls stop at the top-row cans' centre line (half a can above the top shelf at the front); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
+- A 6 mm guide rib runs along each wall at can-centre height (a few mm lower near the front, where the walls stop at the can centre), 1.2 mm proud, so cans stay square (124.6 mm between ribs for a 122.7 mm can) and their rims can't catch on the window edges
+- Plastic: about 417 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 - Two PLA parts, printed without supports on a 300 x 300 bed (Creality K1 Max):
   - Main part: left wall, both shelves, lip, back curve and feet; prints lying on the left wall
   - Right wall: flat 3 mm plate; a 1 mm tongue on the main part glues into its groove
@@ -22,11 +24,13 @@ One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter)
 ## Rebuild
 
 ```sh
-pip install shapely solidcraft
-cd source
-python3 gen_profiles.py   # writes profiles.json (edit the P dict for slope, can size, lip)
-python3 build_cmds.py     # writes batch1.json
-solidcraft run run_local.json --save can-dispenser.sc
+scripts/setup.sh            # from the repo root, once: the pinned tools in .venv (see DEVELOPMENT.md)
+can-dispenser/source/build.sh
 ```
 
-`run_local.json` and `batch_full.json` are the commands as built; regenerate them from `batch1.json` after changing the profile.
+`build.sh` regenerates every file in `print/`, `cad/` and `images/` from the scripts in `source/`. The same source gives the same files, except the model cache inside the `.sc`, which `solidcraft textconv` leaves out of a diff:
+
+1. `gen_profiles.py` draws the side-view outlines (edit the `P` dict for slope, can size, lip and guide ribs).
+2. `build_cmds.py` writes `batch_full.json` (the design), `run_local.json` (design plus checks) and `export.json` (print faces and exports).
+3. The SolidCraft CLI (the version pinned in `requirements.txt`) builds and checks the design, saves `cad/can-dispenser.sc` and exports the STLs, the 3MF and the STEP, each part laid on its print face.
+4. `layout_3mf.py` sets the two parts side by side on the plate, and `solidcraft snapshot` draws the renders.
