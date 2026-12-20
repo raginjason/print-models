@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, synchronize, reopened, closed]
+
+concurrency:
+  # Editing the PR description re-runs only the description check, so it gets
+  # its own group and never cancels a run for new commits.
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'edited' && 'edit' || 'code' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Model and repo checks
+    if: github.event.action != 'edited' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/ci-requirements.txt
+      - run: pip install -r .github/ci-requirements.txt
+      - run: python .github/scripts/check_models.py
+
+  pr-description:
+    name: PR description
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the description and pictures
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          if ! printf '%s' "$BODY" | grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)[[:space:]]+#[0-9]+'; then
+            echo "::error::The PR description should link its issue, e.g. 'Closes #12'."
+            status=1
+          fi
+          # A PR that changes a project's print files should refresh its README pictures too.
+          changed=$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
+          for project in $(printf '%s\n' "$changed" | grep -iE '^[^/]+/print/.*\.(stl|3mf)$' | cut -d/ -f1 | sort -u); do
+            if ! printf '%s\n' "$changed" | grep -q "^$project/images/"; then
+              echo "::error::$project/print changed but $project/images did not. Re-render the README pictures."
+              status=1
+            fi
+          done
+          exit $status
+
+  model-diff:
+    name: Model diff pictures
+    if: github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push pictures to the ci-renders branch
+      pull-requests: write   # post the comment
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/ci-requirements.txt
+      - run: pip install -r .github/ci-requirements.txt
+      - name: Render before and after
+        id: render
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python .github/scripts/render_diff.py --base "$(git merge-base "$BASE" "$HEAD")" --head "$HEAD" --out renders
+          echo "count=$(find renders -name '*.png' | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.render.outputs.count != '0'
+        with:
+          name: model-diff
+          path: renders/
+      - name: Publish pictures and comment
+        # A PR from a fork gets a read-only token; its pictures stay in the artifact.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- model-diff -->")) | .id' | head -n1)
+          count=$(find renders -name '*.png' | wc -l)
+          if [ "$count" = 0 ] && [ -z "$existing" ]; then
+            echo "No model changes and no earlier comment; nothing to post."
+            exit 0
+          fi
+          if [ "$count" != 0 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            dir="pr-$PR/${HEAD:0:12}"
+            pushed=""
+            for attempt in 1 2 3; do
+              rm -rf ../ci-renders && git worktree prune
+              if git fetch origin ci-renders 2>/dev/null; then
+                git worktree add -B ci-renders ../ci-renders FETCH_HEAD
+              else
+                git worktree add --orphan -b ci-renders ../ci-renders
+                printf 'Pictures that the CI workflow posts on PRs. Nothing here is part of the models.\n' > ../ci-renders/README.md
+              fi
+              mkdir -p "../ci-renders/$dir"
+              cp renders/*.png "../ci-renders/$dir/"
+              git -C ../ci-renders add -A
+              git -C ../ci-renders commit -qm "Model diff pictures for PR #$PR at ${HEAD:0:12}"
+              if git -C ../ci-renders push origin ci-renders; then pushed=1; break; fi
+              sleep $((attempt * 5))
+            done
+            [ -n "$pushed" ] || { echo "::error::Could not push pictures to ci-renders"; exit 1; }
+            url="https://raw.githubusercontent.com/$REPO/$(git -C ../ci-renders rev-parse HEAD)/$dir"
+            sed -i -E "s#\]\(([0-9]+\.png)\)#](${url}/\1)#" renders/comment.md
+          fi
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@renders/comment.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@renders/comment.md > /dev/null
+          fi
+
+  clean-up-pictures:
+    name: Remove model diff pictures
+    # When a PR merges or closes, drop its folder from the tip of ci-renders.
+    # Its comment keeps working: each picture link names the commit it was pushed in.
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove this PR's folder
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            rm -rf ../ci-renders && git worktree prune
+            if ! git fetch origin ci-renders 2>/dev/null; then
+              echo "No ci-renders branch; nothing to remove."
+              exit 0
+            fi
+            git worktree add -B ci-renders ../ci-renders FETCH_HEAD
+            if [ ! -d "../ci-renders/pr-$PR" ]; then
+              echo "No pictures for PR #$PR; nothing to remove."
+              exit 0
+            fi
+            git -C ../ci-renders rm -rq "pr-$PR"
+            git -C ../ci-renders commit -qm "Remove model diff pictures for closed PR #$PR"
+            if git -C ../ci-renders push origin ci-renders; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push the cleanup to ci-renders"
+          exit 1
