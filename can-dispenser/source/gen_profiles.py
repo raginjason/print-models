@@ -1,0 +1,88 @@
+"""Cross-section profiles for the one-lane can dispenser (v6), side view.
+x = depth from the front (0) to the back, z = height. Units mm.
+Writes profiles.json: polygons for the wall, the members (shelves, lip, back guide, feet)
+and the tongue (members shrunk 0.15 mm, the part that sits in the right wall's pocket)."""
+import math, json
+from shapely.geometry import Polygon, LineString, box
+from shapely.ops import unary_union
+
+P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
+         lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=140.0, x_top_front=48.0,
+         wall_front_top_x=28.0, feet=[(8,16),(111,119),(192,200),(242,250)],
+         win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
+         clear=0.15)
+R=P['R']; s=math.tan(math.radians(P['slope_deg'])); t=P['t']
+yb=lambda x: P['base']+P['tb']+x*s                 # bottom shelf top
+yt=lambda x: P['topb']+(P['xc']-x)*s               # top shelf top
+xc=P['xc']
+U=(xc, P['topb']-P['tt']/2)                        # back cap centre
+Ri=U[1]-yb(xc); Ro=Ri+t                            # back guide radii
+C=(P['lip_x'], yb(P['lip_x'])+P['lip_r'])          # cradle centre
+a_lip=math.degrees(math.atan2(-(P['lip_r']-P['lip_h']), -math.sqrt(P['lip_r']**2-(P['lip_r']-P['lip_h'])**2)))%360
+Hw=P['Hw']
+
+def arc(c,r,a0,a1,step=3.0):
+    n=max(2,int(abs(a1-a0)/step)+1)
+    return [(c[0]+r*math.cos(math.radians(a0+(a1-a0)*i/(n-1))), c[1]+r*math.sin(math.radians(a0+(a1-a0)*i/(n-1)))) for i in range(n)]
+
+def annulus(c,r0,r1,a0,a1,step=3.0):
+    return Polygon(arc(c,r1,a0,a1,step)+arc(c,r0,a1,a0,step))
+
+def cap(c,r,a0,a1):  # small round end cap
+    return Polygon(arc(c,r,a0,a1,30.0))
+
+# members
+x0=P['lip_x']-0.6; x1=xc+0.6
+bottom=Polygon([(x0,yb(x0)),(x1,yb(x1)),(x1,yb(x1)-P['tb']),(x0,yb(x0)-P['tb'])]).intersection(Polygon(arc(C,P['lip_r'],180,360,1.0)+[(400,-50),(-50,-50)]).union(box(C[0],-50,400,200))).difference(Polygon(arc(U,Ri,-90,90,1.0)).difference(box(0,-50,xc,300)))
+lip=annulus(C,P['lip_r'],P['lip_r']+t,a_lip,270.0)
+lipend=(C[0]+(P['lip_r']+t/2)*math.cos(math.radians(a_lip)), C[1]+(P['lip_r']+t/2)*math.sin(math.radians(a_lip)))
+lip=unary_union([lip, LineString([lipend,lipend]).buffer(t/2, quad_segs=3)])
+th_top=math.degrees(math.asin((Hw-U[1])/Ro))+6
+guide=annulus(U,Ri,Ro,-90.0,th_top).intersection(box(0,-10,400,Hw))
+top=LineString([(P['x_top_front'],yt(P['x_top_front'])-P['tt']/2),(xc,U[1])]).buffer(P['tt']/2,quad_segs=3)
+def underside(x):
+    if x<=C[0]: return C[1]-math.sqrt((P['lip_r']+t)**2-(C[0]-x)**2)
+    if x<=xc: return yb(x)-P['tb']
+    return U[1]-math.sqrt(Ro**2-(x-xc)**2)
+feet=[Polygon([(a,0),(b,0),(b,underside(b)+1.5),(a,underside(a)+1.5)]) for a,b in P['feet']]
+members=unary_union([bottom,lip,guide,top]+feet).buffer(0)
+# wall outline
+a_out_top=math.degrees(math.asin((Hw-U[1])/Ro))
+members=members.simplify(0.02)
+# outline sits 1 mm inside the members' outer edges, so the union keeps the members' own edges there (no slivers)
+outline=(arc(C,P['lip_r']+t-1,a_lip+2,270.0)+[(xc,yb(xc)-P['tb']+1)]+arc(U,Ro-1,-90.0,a_out_top)
+         +[(P['wall_front_top_x'],Hw)])
+wall=unary_union([Polygon(outline),members]).buffer(0)
+# windows
+inner=wall.buffer(-P['win_margin'],join_style=2).difference(members.buffer(P['win_member_gap'],join_style=2))
+webs=unary_union([box(x,-10,x+P['web'],300) for x in [P['web_pitch']*k for k in range(1,6)]])
+pieces=inner.difference(webs)
+pieces=[g for g in getattr(pieces,'geoms',[pieces])]
+r=P['win_round']
+wins=[]
+for g in pieces:
+    g2=g.buffer(-r,join_style=1,quad_segs=3).buffer(r,join_style=1,quad_segs=3)
+    for h in getattr(g2,'geoms',[g2]):
+        if h.area>400: wins.append(h.simplify(0.05))
+wall_w=wall.difference(unary_union(wins))
+tongue=members.buffer(-P['clear'],join_style=2).simplify(0.02)
+def rings(poly):
+    out=[]
+    for g in getattr(poly,'geoms',[poly]):
+        out.append([list(c) for c in g.exterior.coords[:-1]])
+        for i in g.interiors: out.append([list(c) for c in i.coords[:-1]])
+    return out
+info=dict(Ri=Ri,Ro=Ro,U=U,C=C,a_lip=a_lip,
+          wall_area=wall_w.area, members_area=members.area, tongue_area=tongue.area,
+          wall_bounds=wall_w.bounds, windows=len(wins),
+          npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,members=members,tongue=tongue).items()})
+json.dump(dict(P=P,info=info,wall=rings(wall_w),members=rings(members),tongue=rings(tongue)),open('profiles.json','w'))
+print(json.dumps(info,indent=1))
+# picture for a look
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+fig,ax=plt.subplots(figsize=(12,6.5))
+for poly,col in [(wall_w,'#cfe0f5'),(members,'tab:blue')]:
+    for g in getattr(poly,'geoms',[poly]):
+        ax.fill(*g.exterior.xy,color=col)
+        for i in g.interiors: ax.fill(*i.xy,color='white')
+ax.set_aspect('equal'); plt.savefig('profile_check.png',dpi=110)
