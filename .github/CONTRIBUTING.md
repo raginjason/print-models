@@ -1,8 +1,8 @@
 # Contributing
 
-Each project is a top-level folder with a `README.md`, its print files in
-`print/` (STL and 3MF), CAD in `cad/`, generator scripts in `source/`, and the
-README pictures in `images/`. The top `README.md` links every project.
+How work flows in this repo (issues, branches, PRs, changing a model, the
+checks to report) is in [AGENTS.md](../AGENTS.md), for people and agents
+alike. This page covers only what CI checks.
 
 ## What CI checks
 
@@ -19,6 +19,9 @@ On every PR and every push to `main`, `.github/workflows/ci.yml` runs:
   removes, before and after at the same scale, and posts them in one PR
   comment that updates with each push. The pictures live on the `ci-renders`
   branch so the comment can show them; that branch is not part of the models.
+
+A PR must pass CI before it is ready. Fix the cause of a failure; never skip
+or weaken a check to get it green.
 
 Run the checks locally from the repo root:
 
