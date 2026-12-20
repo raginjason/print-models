@@ -1,86 +1,62 @@
+"""SolidCraft commands for the v7 flat-pack can dispenser, from profiles.json.
+Bodies: LeftWall, RightWall (each a wall plate with rails), FootTie1..4, BackTie.
+y = across the lane: left wall 0..wall, lane wall..wall+lane, right wall after it."""
 import json
-# Writes batch_full.json (the design), run_local.json (the design plus checks) and export.json
-# (print faces and the files in print/ and cad/, run on the saved design) from profiles.json.
-# Volumes printed are before the shelf vents.
 d=json.load(open('profiles.json'))
+P=d['P']; info=d['info']
+def r2(v): return round(v,3)
 def sk(name, rings):
     cmds=[{"command":"sketch.create","params":{"plane":"XZ","name":name}}]
     n=0
     for r in rings:
-        pts=[]
-        for x,z in r:                        # points that round to the same 0.01 mm would make a zero-length line
-            q=[round(x,2),round(-z,2)]
-            if not pts or q!=pts[-1]: pts.append(q)
-        if len(pts)>1 and pts[0]==pts[-1]: pts.pop()
-        cmds.append({"command":"sketch.line","params":{"points":pts,"closed":True}})
-        n+=len(pts)
+        cmds.append({"command":"sketch.line","params":{"points":[[round(x,2),round(-z,2)] for x,z in r],"closed":True}})
+        n+=len(r)
     cmds.append({"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,n+1)],"fixed":True}})
     cmds.append({"command":"sketch.finish","params":{}})
     return cmds
-c=[{"command":"parameters.add","params":{"name":"wall","expression":"3 mm"}},
-   {"command":"parameters.add","params":{"name":"lane","expression":"127 mm"}},
-   {"command":"parameters.add","params":{"name":"tongue","expression":"1 mm"}},
-   {"command":"parameters.add","params":{"name":"clear","expression":"0.15 mm"}},
-   {"command":"parameters.add","params":{"name":"rib","expression":"%g mm" % d['P']['rib_t']}}]
-c+=sk("WallSketch",d['wall'])
-c+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","distance":"wall","operation":"new","name":"LeftWall","body_name":"Dispenser"}}]
-c+=sk("MembersSketch",d['members'])
-c+=[{"command":"solid.extrude","params":{"sketch":"MembersSketch","start_offset":"wall","distance":"lane","operation":"join","targets":["Dispenser"],"name":"Members"}}]
-c+=sk("TongueSketch",d['tongue'])
-c+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"wall + lane","distance":"wall","operation":"new","name":"RightWallBody","body_name":"RightWall"}},
-    {"command":"solid.extrude","params":{"sketch":"MembersSketch","start_offset":"wall + lane","distance":"tongue + clear","operation":"cut","targets":["RightWall"],"name":"Pocket"}},
-    {"command":"solid.extrude","params":{"sketch":"TongueSketch","start_offset":"wall + lane","distance":"tongue","operation":"join","targets":["Dispenser"],"name":"Tongue"}}]
-# guide ribs (issue #1): one bar on each wall along the can-centre path, wall + rib deep, so it crosses the windows
-c+=sk("RibSketch",d['ribs'])
-c+=[{"command":"solid.extrude","params":{"sketch":"RibSketch","distance":"wall + rib","operation":"join","targets":["Dispenser"],"name":"LeftGuideRib"}},
-    {"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"wall + lane - rib","distance":"rib + wall","operation":"join","targets":["RightWall"],"name":"RightGuideRib"}}]
-# diamond vents in the shelves
-def vents(name, offset, quads, feat):
-    p={"plane":"XY","name":name}
-    if offset: p["offset"]=offset
-    v=[{"command":"sketch.create","params":p}]
-    v+=[{"command":"sketch.line","params":{"points":[[x-28,66.5],[x,38.5],[x+28,66.5],[x,94.5]],"closed":True}} for x in quads]
-    v+=[{"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,4*len(quads)+1)],"fixed":True}},
-        {"command":"sketch.finish","params":{}},
-        {"command":"solid.extrude","params":{"sketch":name,"distance":20,"operation":"cut","targets":["Dispenser"],"name":feat}}]
-    return v
-c+=vents("BottomVentSketch",None,[78,157],"BottomShelfVents")
-# easier to grab (issue #2): a V notch in the middle of the top shelf's front, so a hand fits over the
-# front can, and a notch in the middle of the front lip, so a thumb reaches under it. Every edge of both
-# runs at 45 degrees or is flat, so the main part still prints on its left wall without supports, and
-# both stay inside the lane, clear of the guide ribs; the lip keeps its full 25 mm at the sides.
-G=d['P']; yc=3+127/2
-def cut(name, plane, offset, pts, dist, feat):
-    return [{"command":"sketch.create","params":{"plane":plane,"offset":offset,"name":name}},
-            {"command":"sketch.line","params":{"points":[[round(a,2),round(b,2)] for a,b in pts],"closed":True}},
-            {"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,len(pts)+1)],"fixed":True}},
-            {"command":"sketch.finish","params":{}},
-            {"command":"solid.extrude","params":{"sketch":name,"distance":dist,"operation":"cut","targets":["Dispenser"],"name":feat}}]
-# top shelf, seen from above (x back, y across): open grab_w wide at the shelf's front, closing at 45 degrees
-gx=G['x_top_front']-3; h=G['grab_w']/2
-c+=cut("GrabSketch","XY","80 mm",[(20,yc-h),(gx,yc-h),(gx+h,yc),(gx,yc+h),(20,yc+h)],25,"GrabNotch")
-c+=vents("TopVentSketch","80 mm",[158],"TopShelfVents")    # the front top vent (x=90) sat where the grab notch now is
-# front lip, seen from the front (y across, z up): flat floor thumb_w wide at thumb_floor, sides at 45 degrees
-f=G['thumb_floor']; b=G['thumb_w']/2; top=60
-c+=cut("ThumbSketch","YZ","-5 mm",[(yc-b,f),(yc+b,f),(yc+b+top-f,top),(yc-b-top+f,top)],30,"ThumbNotch")
-checks=[{"command":"inspect.measure","params":{}},{"command":"inspect.interference","params":{}},
-        {"command":"inspect.thickness","params":{"min":2.5}},
-        {"command":"body.print_face","params":{"body":"Dispenser","point":[100,0,11]}},
-        {"command":"body.print_face","params":{"body":"RightWall","point":[100,133,11]}},
-        {"command":"body.print_faces","params":{}}]
-i=d['info']
-rt=d['P']['rib_t']
-# rib volume added = rib area * rib + the rib's area that lies over windows * wall
-vd=i['wall_area']*3+i['members_area']*127+i['tongue_area']*1+i['rib_area']*rt+i['rib_over_windows']*3
-vr=i['wall_area']*3-i['members_area']*1.15+i['rib_area']*rt+i['rib_over_windows']*3
-json.dump({"commands":c},open('batch_full.json','w'),separators=(',',':'))
-json.dump({"commands":c+checks},open('run_local.json','w'),separators=(',',':'))
-# print faces: the main part lies on its left wall's outer face, the right wall on its outer face
-faces=[{"command":"body.print_face","params":{"body":"Dispenser","point":[100,0,11]}},
-       {"command":"body.print_face","params":{"body":"RightWall","point":[100,133,11]}}]
-exports=[{"command":"file.export_stl","params":{"path":"../print/can-dispenser-main.stl","bodies":["Dispenser"],"lay_on_print_faces":True}},
-         {"command":"file.export_stl","params":{"path":"../print/can-dispenser-right-wall.stl","bodies":["RightWall"],"lay_on_print_faces":True}},
-         {"command":"file.export_3mf","params":{"path":"../print/can-dispenser.3mf","lay_on_print_faces":True}},
-         {"command":"file.export","params":{"path":"../cad/can-dispenser.step","format":"step"}}]
-json.dump({"commands":faces+exports},open('export.json','w'),indent=1)
-print(len(json.dumps(c,separators=(',',':'))), round(vd,1), round(vr,1), round(vd+vr,1), i['wall_bounds'])
+w=P['wall_t']; L=P['lane']; c=P['clear']; ch=P['cheek']
+c_=[{"command":"parameters.add","params":{"name":"wall","expression":f"{w} mm"}},
+    {"command":"parameters.add","params":{"name":"lane","expression":f"{L} mm"}},
+    {"command":"parameters.add","params":{"name":"rail","expression":f"{P['rail']} mm"}}]
+c_+=sk("WallSketch",d['wall'])
+c_+=sk("RailsSketch",d['rails'])
+c_+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","distance":"wall","operation":"new","name":"LeftWallPlate","body_name":"LeftWall"}},
+     {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall","distance":"rail","operation":"join","targets":["LeftWall"],"name":"LeftRails"}},
+     {"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"wall + lane","distance":"wall","operation":"new","name":"RightWallPlate","body_name":"RightWall"}},
+     {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall + lane - rail","distance":"rail","operation":"join","targets":["RightWall"],"name":"RightRails"}}]
+# foot ties: bar from z=0 under the rails, slot at each end for the wall stub
+Wtot=2*w+L
+for i,t in enumerate(info['ties'],1):
+    a,b,h,sd=t['x0'],t['x1'],t['h'],t['slot']
+    nm=f"FootTie{i}"
+    c_+=[{"command":"solid.box","params":{"length":r2(b-a),"width":r2(Wtot+2*(ch+c)),"height":r2(h),"corner":[a,r2(-ch-c),0],"operation":"new","body_name":nm,"name":nm}},
+         {"command":"solid.box","params":{"length":r2(b-a+2),"width":r2(w+2*c),"height":r2(sd+1),"corner":[a-1,r2(-c),r2(h-sd)],"operation":"cut","targets":[nm],"name":nm+"SlotL"}},
+         {"command":"solid.box","params":{"length":r2(b-a+2),"width":r2(w+2*c),"height":r2(sd+1),"corner":[a-1,r2(w+L-c),r2(h-sd)],"operation":"cut","targets":[nm],"name":nm+"SlotR"}}]
+    if h>P['tie_mid_h']+4:   # lower the middle, between the rails, to save plastic
+        y0=w+P['rail']+5; y1=w+L-P['rail']-5
+        c_+=[{"command":"solid.box","params":{"length":r2(b-a+2),"width":r2(y1-y0),"height":r2(h-P['tie_mid_h']+1),"corner":[a-1,r2(y0),P['tie_mid_h']],"operation":"cut","targets":[nm],"name":nm+"Relief"}}]
+# back tie: bar between the walls with a tenon through each wall's mortise
+bt=info['back_tie']
+bx0,bx1,bz0,bz1,th=bt['x0'],bt['x1'],bt['z0'],bt['z1'],bt['ten_h']
+c_+=[{"command":"solid.box","params":{"length":r2(bx1-bx0),"width":L,"height":r2(bz1-bz0),"corner":[bx0,w,bz0],"operation":"new","body_name":"BackTie","name":"BackTie"}},
+     {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,0,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonL"}},
+     {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,w+L,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonR"}}]
+json.dump({"commands":c_},open('batch1.json','w'),separators=(',',':'))
+# expected volumes (mm3)
+rail=P['rail']
+v_wall=info['wall_area']*w+info['rails_area']*rail
+v_ties=sum((t['x1']-t['x0'])*(t['h']*(Wtot+2*(ch+c)) - 2*(w+2*c)*t['slot'] - ((L-2*P['rail']-10)*(t['h']-P['tie_mid_h']) if t['h']>P['tie_mid_h']+4 else 0)) for t in info['ties'])
+v_bt=(bx1-bx0)*((bz1-bz0)*L+2*w*th)
+print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),total=round(2*v_wall+v_ties+v_bt,1))))
+
+# run_local.json: the build plus the checks (measure, interference, thickness) and the print faces
+chk=[{"command":"inspect.measure","params":{}},
+     {"command":"inspect.interference","params":{}},
+     {"command":"inspect.thickness","params":{"min":2.5}},
+     {"command":"body.print_face","params":{"body":"LeftWall","point":[150,0,P['Hw']-2]}},
+     {"command":"body.print_face","params":{"body":"RightWall","point":[150,Wtot,P['Hw']-2]}}]
+for i,t in enumerate(info['ties'],1):
+    chk.append({"command":"body.print_face","params":{"body":f"FootTie{i}","point":[t['x0']+4,1.5,0]}})
+chk.append({"command":"body.print_face","params":{"body":"BackTie","point":[bx0+4,60,bz0]}})
+chk.append({"command":"body.print_faces","params":{}})
+json.dump({"commands":c_+chk},open('run_local.json','w'),separators=(',',':'))
