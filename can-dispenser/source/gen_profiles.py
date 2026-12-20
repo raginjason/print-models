@@ -1,4 +1,4 @@
-"""Cross-section profiles for the one-lane can dispenser (v7: guide ribs), side view.
+"""Cross-section profiles for the one-lane can dispenser (v7: guide ribs on the top rail), side view.
 x = depth from the front (0) to the back, z = height. Units mm.
 Writes profiles.json: polygons for the wall, the members (shelves, lip, back guide, feet)
 the guide ribs, and the tongue (members shrunk 0.15 mm, the part that sits in the right wall's pocket)."""
@@ -10,7 +10,7 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=128.0, x_top_front=48.0,
          wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
-         clear=0.15, rib_w=6.0, rib_t=1.2, rail_blend=30.0)
+         clear=0.15, rib_w=6.0, rib_t=1.2)
 R=P['R']; s=math.tan(math.radians(P['slope_deg'])); t=P['t']
 yb=lambda x: P['base']+P['tb']+x*s                 # bottom shelf top
 yt=lambda x: P['topb']+(P['xc']-x)*s               # top shelf top
@@ -50,21 +50,19 @@ members=unary_union([bottom,lip,guide,top]+feet).buffer(0)
 a_out_top=math.degrees(math.asin((Hw-U[1])/Ro))
 members=members.simplify(0.02)
 # outline sits 1 mm inside the members' outer edges, so the union keeps the members' own edges there (no slivers)
+# top rail (issues #1 and #3): along the top shelf the wall stops at the guide rib's top edge, half a rib
+# above the top-row cans' centre line, so the rail and the rib are one piece and the rail follows the
+# shelf's slope. Behind the shelf it rises to the back curve, which still stops at Hw.
+rail_top=lambda x: yt(x)+R+P['rib_w']/2
 outline=(arc(C,P['lip_r']+t-1,a_lip+2,270.0)+[(xc,yb(xc)-P['tb']+1)]+arc(U,Ro-1,-90.0,a_out_top)
-         +[(P['wall_front_top_x'],Hw)])
+         +[(xc,rail_top(xc)),(P['wall_front_top_x'],rail_top(P['wall_front_top_x']))])
 wall=unary_union([Polygon(outline),members]).buffer(0)
 # guide ribs (issue #1): a band along the can-centre path on each wall, rib_t proud of the wall's inner
 # face and as deep as the wall plus rib, so it bars across the windows (the windows stay as they were).
 # A can end only touches the walls at its rim; the ribs meet the rim at its front and back, keep it
 # off the window edges and hold the can square (yaw at most ~1.7 deg for a 122.7 mm can).
 def rib_path():
-    # top row, front to back: the walls stop at the can centre (issue #3), so the rib runs flush along
-    # the top rail, thickening it, and blends down to the can centre over the last rail_blend mm
-    rail=Hw-P['rib_w']/2; xb=xc-P['rail_blend']
-    def top_y(x):
-        if x<=xb: return rail
-        f=(x-xb)/P['rail_blend']; return rail+f*(yt(xc)+R-rail)
-    pts=[(x, top_y(x)) for x in [i*0.5 for i in range(0, int(xc*2)+1)]]
+    pts=[(x, yt(x)+R) for x in [i*0.5 for i in range(0, int(xc*2)+1)]]            # top row, front to back
     for i in range(1,181):                                                         # back turn, top to bottom
         a=90-i; f=min(1.0,(90-a)/45.0)
         r=(R+P['tt']/2)+f*((Ri-R)-(R+P['tt']/2))                                    # leaves the shelf end cap, then rides the guide

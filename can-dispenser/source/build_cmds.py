@@ -7,8 +7,13 @@ def sk(name, rings):
     cmds=[{"command":"sketch.create","params":{"plane":"XZ","name":name}}]
     n=0
     for r in rings:
-        cmds.append({"command":"sketch.line","params":{"points":[[round(x,2),round(-z,2)] for x,z in r],"closed":True}})
-        n+=len(r)
+        pts=[]
+        for x,z in r:                        # points that round to the same 0.01 mm would make a zero-length line
+            q=[round(x,2),round(-z,2)]
+            if not pts or q!=pts[-1]: pts.append(q)
+        if len(pts)>1 and pts[0]==pts[-1]: pts.pop()
+        cmds.append({"command":"sketch.line","params":{"points":pts,"closed":True}})
+        n+=len(pts)
     cmds.append({"command":"sketch.constraint.fix","params":{"entities":[f"l{i}" for i in range(1,n+1)],"fixed":True}})
     cmds.append({"command":"sketch.finish","params":{}})
     return cmds

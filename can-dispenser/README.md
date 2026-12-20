@@ -2,10 +2,10 @@
 
 One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter). Cans roll back on the top shelf, around a curved channel at the back (no free fall), and forward to a curved 25 mm front lip. Three feet run side to side so it sits across a wire shelf.
 
-- Size: about 274 mm deep, 133 mm wide, 128 mm tall (fits an 11.5 in deep fridge shelf)
+- Size: about 274 mm deep, 133 mm wide, 132 mm tall at the front (fits an 11.5 in deep fridge shelf)
 - Shelves slope 2 degrees; walls and shelves are 3 mm with windows to save plastic
-- Side walls stop at the top-row cans' centre line (half a can above the top shelf at the front); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
-- A 6 mm guide rib runs along each wall, 1.2 mm proud: flush with the top rail along the top shelf (which thickens the rail), then at can-centre height round the back curve and along the bottom shelf, so cans stay square (124.6 mm between ribs for a 122.7 mm can) and their rims can't catch on the window edges
+- The top rail sits 3 mm above the top-row cans' centre line and follows the shelf's slope (132 mm high at the front, 126 mm where the shelf ends); the back curve still reaches 5 mm above a can leaving the top shelf, so it can't hop out
+- A 6 mm guide rib runs along each wall at can-centre height, 1.2 mm proud; along the top shelf it forms the top rail, then it runs round the back curve and along the bottom shelf, so cans stay square (124.6 mm between ribs for a 122.7 mm can) and their rims can't catch on the window edges
 - Plastic: about 417 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 - Two PLA parts, printed without supports on a 300 x 300 bed (Creality K1 Max):
   - Main part: left wall, both shelves, lip, back curve and feet; prints lying on the left wall
