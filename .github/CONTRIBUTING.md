@@ -13,6 +13,14 @@ On every PR and every push to `main`, `.github/workflows/ci.yml` runs:
   a 300 x 300 x 300 mm bed (K1 Max). STEP files are complete, JSON parses,
   Python compiles, no file is over 50 MB, and each project folder has its
   README, print files and a link from the top README.
+- **Printability checks** (`.github/scripts/printability.py`, run by
+  `check_models.py`): every part in a project's `print/` folder, as laid on the
+  bed (the 3MF plate if there is one, otherwise each STL), is checked against
+  the FDM modeling rules in AGENTS.md. Walls under 0.4 mm (one line) fail.
+  Walls under 0.8 mm, overhangs steeper than 45 degrees, flat undersides over
+  10 mm across, and a small or missing flat face on the bed are warnings: fix
+  them or say in the PR why they are fine. `test_printability.py` tests the
+  checks on small made-up shapes, and CI runs it first.
 - **PR description**: links its issue (`Closes #12`), and a PR that changes a
   project's print files also updates that project's `images/`.
 - **Model diff pictures**: renders every STL and 3MF the PR adds, changes or
@@ -30,6 +38,7 @@ Run the checks locally from the repo root:
 
 ```sh
 pip install -r .github/ci-requirements.txt
+python -m unittest discover -s .github/scripts
 python .github/scripts/check_models.py
 python .github/scripts/render_diff.py --base main --head HEAD --out /tmp/renders
 ```

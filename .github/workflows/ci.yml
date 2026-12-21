@@ -28,6 +28,8 @@ jobs:
           cache: pip
           cache-dependency-path: .github/ci-requirements.txt
       - run: pip install -r .github/ci-requirements.txt
+      - name: Test the printability checks
+        run: python -m unittest discover -s .github/scripts -v
       - run: python .github/scripts/check_models.py
 
   pr-description:
