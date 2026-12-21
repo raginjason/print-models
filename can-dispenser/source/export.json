@@ -78,6 +78,17 @@
    }
   },
   {
+   "command": "body.print_face",
+   "params": {
+    "body": "FrontTie",
+    "point": [
+     104.0,
+     60,
+     82.0
+    ]
+   }
+  },
+  {
    "command": "file.export_stl",
    "params": {
     "path": "../print/left-wall.stl",
@@ -143,6 +154,16 @@
     "path": "../print/back-tie.stl",
     "bodies": [
      "BackTie"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/front-tie.stl",
+    "bodies": [
+     "FrontTie"
     ],
     "lay_on_print_faces": true
    }

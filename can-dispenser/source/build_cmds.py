@@ -1,5 +1,5 @@
 """SolidCraft commands for the v7 flat-pack can dispenser, from profiles.json.
-Bodies: LeftWall, RightWall (each a wall plate with rails and a guide rib), FootTie1..4, BackTie.
+Bodies: LeftWall, RightWall (each a wall plate with rails and a guide rib), FootTie1..4, BackTie, FrontTie.
 y = across the lane: left wall 0..wall, lane wall..wall+lane, right wall after it.
 Writes batch_full.json (the design), run_local.json (the design plus checks) and export.json
 (print faces and the files in print/ and cad/, run on the saved design)."""
@@ -65,6 +65,11 @@ bx0,bx1,bz0,bz1,th=bt['x0'],bt['x1'],bt['z0'],bt['z1'],bt['ten_h']
 c_+=[{"command":"solid.box","params":{"length":r2(bx1-bx0),"width":L,"height":r2(bz1-bz0),"corner":[bx0,w,bz0],"operation":"new","body_name":"BackTie","name":"BackTie"}},
      {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,0,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonL"}},
      {"command":"solid.box","params":{"length":r2(bx1-bx0),"width":w,"height":th,"corner":[bx0,w+L,bz0],"operation":"join","targets":["BackTie"],"name":"BackTenonR"}}]
+# front tie: bar between the rows of cans with a tenon through each wall's mortise
+ft=info['front_tie']
+c_+=[{"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":L,"height":r2(ft['z1']-ft['z0']),"corner":[ft['x0'],w,ft['z0']],"operation":"new","body_name":"FrontTie","name":"FrontTie"}},
+     {"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":w,"height":ft['ten_h'],"corner":[ft['x0'],0,ft['z0']],"operation":"join","targets":["FrontTie"],"name":"FrontTenonL"}},
+     {"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":w,"height":ft['ten_h'],"corner":[ft['x0'],w+L,ft['z0']],"operation":"join","targets":["FrontTie"],"name":"FrontTenonR"}}]
 json.dump({"commands":c_},open('batch_full.json','w'),separators=(',',':'))
 # expected volumes (mm3)
 rail=P['rail']
@@ -72,7 +77,8 @@ rail=P['rail']
 v_wall=info['wall_area']*w+info['rails_area']*rail+info['rib_area']*P['rib_t']+info['rib_over_windows']*w
 v_ties=sum((t['x1']-t['x0'])*(t['h']*(Wtot+2*(ch+c)) - 2*(w+2*c)*t['slot'] - ((L-2*P['rail']-10)*(t['h']-P['tie_mid_h']) if t['h']>P['tie_mid_h']+4 else 0)) for t in info['ties'])
 v_bt=(bx1-bx0)*((bz1-bz0)*L+2*w*th)
-print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),total=round(2*v_wall+v_ties+v_bt,1))))
+v_ft=(ft['x1']-ft['x0'])*((ft['z1']-ft['z0'])*L+2*w*ft['ten_h'])
+print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),v_front=round(v_ft,1),total=round(2*v_wall+v_ties+v_bt+v_ft,1))))
 
 # run_local.json: the build plus the checks (measure, interference, thickness) and the print faces
 chk=[{"command":"inspect.measure","params":{}},
@@ -83,13 +89,14 @@ chk=[{"command":"inspect.measure","params":{}},
 for i,t in enumerate(info['ties'],1):
     chk.append({"command":"body.print_face","params":{"body":f"FootTie{i}","point":[t['x0']+4,1.5,0]}})
 chk.append({"command":"body.print_face","params":{"body":"BackTie","point":[bx0+4,60,bz0]}})
+chk.append({"command":"body.print_face","params":{"body":"FrontTie","point":[ft['x0']+4,60,ft['z0']]}})
 chk.append({"command":"body.print_faces","params":{}})
 json.dump({"commands":c_+chk},open('run_local.json','w'),separators=(',',':'))
 
 # export.json: print faces, then one STL per part laid on its print face and the STEP (paths from source/)
 faces=[c for c in chk if c['command']=='body.print_face']
 names={"LeftWall":"left-wall","RightWall":"right-wall","FootTie1":"foot-tie-1","FootTie2":"foot-tie-2",
-       "FootTie3":"foot-tie-3","FootTie4":"foot-tie-4","BackTie":"back-tie"}
+       "FootTie3":"foot-tie-3","FootTie4":"foot-tie-4","BackTie":"back-tie","FrontTie":"front-tie"}
 exports=[{"command":"file.export_stl","params":{"path":f"../print/{f}.stl","bodies":[b],"lay_on_print_faces":True}} for b,f in names.items()]
 exports.append({"command":"file.export","params":{"path":"../cad/can-dispenser.step","format":"step"}})
 json.dump({"commands":faces+exports},open('export.json','w'),indent=1)

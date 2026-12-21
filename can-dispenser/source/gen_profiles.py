@@ -4,7 +4,7 @@ x = depth from the front (0) to the back, z = height. Units mm.
 v7 prints every part flat (issue #4): each side wall lies on its outer face, with
 rails that stand `rail` mm in from the wall and carry the can ends. The cans roll on
 the rails, so no surface spans the whole lane. Cross ties (the feet and one tie behind
-the back curve) hold the walls 127 mm apart.
+the back curve, and one between the two rows of cans) hold the walls 127 mm apart.
 
 Writes profiles.json: polygons for the wall (outline, windows, stubs for the feet,
 lug with the back tie's mortise) and the rails, plus the tie sizes."""
@@ -19,12 +19,14 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          clear=0.15, rib_w=6.0, rib_t=1.2,
          grab_w=100.0,                            # issue #2: V notch at the top shelf's front, this wide at the front
          # v7 flat-pack
-         wall_t=3.0, lane=127.0, rail=30.0,       # rail = how far each rail reaches in from its wall
+         wall_t=3.0, lane=127.0, rail=20.0,       # rail = how far each rail reaches in from its wall: past the can's
+                                                  # top shoulder (about 16 mm long), so cans roll on their body
          tie_gap=0.3,                             # gap between a foot tie's top and the rail above it
          slot_max=8.0, slot_floor=3.5, cheek=3.0, # foot tie: slot depth (max), material under the slot, outer cheek
          btie_t=8.0, btie_h=10.0, ten_h=6.0,      # back tie: thickness (x), height (z), tenon height
          btie_top_gap=3.0, btie_clear=0.8, lug_margin=4.0,
-         tie_mid_h=8.0)                           # foot ties taller than tie_mid_h+4 are cut down to this between the rails
+         tie_mid_h=8.0,                           # foot ties taller than tie_mid_h+4 are cut down to this between the rails
+         front_tie=(100.0,108.0,82.0,89.0))       # tie between the two rows of cans: x0, x1, z0, z1; tenons through both walls
 R=P['R']; s=math.tan(math.radians(P['slope_deg'])); t=P['t']
 yb=lambda x: P['base']+P['tb']+x*s                 # bottom shelf top (rolling surface)
 yt=lambda x: P['topb']+(P['xc']-x)*s               # top shelf top
@@ -80,6 +82,13 @@ a_top_wall=math.degrees(math.asin((Hw-U[1])/Ro))
 lug=unary_union([box(bx-m, bz0-m, bx+P['btie_t']+m, Hw)]+[LineString(arc(U,Ro-0.5,a_lug0,a_top_wall,1.0)).buffer(0.01)]).convex_hull.intersection(box(0,0,400,Hw))
 mortise=box(bx-c, bz0-c, bx+P['btie_t']+c, bz0+P['ten_h']+c)
 
+# front tie: a bar across the lane between the two rows of cans, with a tenon at each end that goes through
+# a mortise in a pad on each wall. With rails only `rail` wide, it holds the upper walls square.
+fx0,fx1,fz0,fz1=P['front_tie']
+ftie=dict(x0=fx0,x1=fx1,z0=fz0,z1=fz1,ten_h=fz1-fz0-3)
+fpad=box(fx0-m,fz0-m,fx1+m,fz1+m)
+fmortise=box(fx0-c,fz0-c,fx1+c,fz0+ftie['ten_h']+c)
+
 # wall outline (1 mm inside the rails' outer edges, so the union keeps the rails' own edges: no slivers)
 # top rail (issues #1 and #3): along the top shelf the wall stops at the guide rib's top edge, half a rib
 # above the top-row cans' centre line, so the rail and the rib are one piece and the rail follows the
@@ -88,7 +97,7 @@ rail_top=lambda x: yt(x)+R+P['rib_w']/2
 a_out_top=math.degrees(math.asin((Hw-U[1])/Ro))
 outline=(arc(C,P['lip_r']+t-1,a_lip+2,270.0)+[(xc,yb(xc)-P['tb']+1)]+arc(U,Ro-1,-90.0,a_out_top)
          +[(xc,rail_top(xc)),(P['wall_front_top_x'],rail_top(P['wall_front_top_x']))])
-solid_bits=unary_union([rails]+stubs+[lug])
+solid_bits=unary_union([rails]+stubs+[lug,fpad])
 wall=unary_union([Polygon(outline),solid_bits]).buffer(0)
 # guide ribs (issue #1): a band along the can-centre path on each wall, rib_t proud of the wall's inner
 # face and as deep as the wall plus rib, so it bars across the windows (the windows stay as they were).
@@ -115,7 +124,7 @@ for g in pieces:
     g2=g.buffer(-r,join_style=1,quad_segs=3).buffer(r,join_style=1,quad_segs=3)
     for h in getattr(g2,'geoms',[g2]):
         if h.area>400: wins.append(h.simplify(0.05))
-wall_w=wall.difference(unary_union(wins)).difference(mortise).simplify(0.02)
+wall_w=wall.difference(unary_union(wins)).difference(mortise).difference(fmortise).simplify(0.02)
 ribs=ribs.simplify(0.02)
 
 def rings(poly):
@@ -126,7 +135,7 @@ def rings(poly):
     return out
 info=dict(Ri=Ri,Ro=Ro,U=U,C=C,a_lip=a_lip,
           wall_area=wall_w.area, rails_area=rails.area, rib_area=ribs.area, rib_over_windows=ribs.intersection(unary_union(wins)).area,
-          wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie,
+          wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie, front_tie=ftie,
           wall_parts=len(getattr(wall_w,'geoms',[wall_w])),
           npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,rails=rails,ribs=ribs).items()})
 json.dump(dict(P=P,info=info,wall=rings(wall_w),rails=rings(rails),ribs=rings(ribs)),open('profiles.json','w'))

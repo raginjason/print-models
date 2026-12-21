@@ -12,7 +12,7 @@ $py build_cmds.py                  # batch_full.json (the design), run_local.jso
 $sc run run_local.json --save ../cad/can-dispenser.sc --json-out checks.json --results --quiet
 $sc run export.json --in ../cad/can-dispenser.sc --script-relative --quiet
 rm -f ../cad/can-dispenser.sc.bak    # the CLI keeps the previous save beside the new one
-$py make_plate.py ../print ../print/can-dispenser.3mf ../images/plate.png   # all seven parts on one plate
+$py make_plate.py ../print ../print/can-dispenser.3mf ../images/plate.png   # all eight parts on one plate
 $sc snapshot --in ../cad/can-dispenser.sc --out ../images/iso.png --view iso --width 1200 --height 800
 $sc snapshot --in ../cad/can-dispenser.sc --out ../images/front_side.png --view front --no-grid --width 1000 --height 600
 $sc snapshot --in ../cad/can-dispenser.sc --out ../images/front.png --view left --no-grid --width 900 --height 600
