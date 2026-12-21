@@ -3,11 +3,11 @@
   {
    "command": "body.print_face",
    "params": {
-    "body": "Dispenser",
+    "body": "LeftWall",
     "point": [
-     100,
+     150,
      0,
-     11
+     126.0
     ]
    }
   },
@@ -16,18 +16,84 @@
    "params": {
     "body": "RightWall",
     "point": [
-     100,
-     133,
-     11
+     150,
+     133.0,
+     126.0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "FootTie1",
+    "point": [
+     12,
+     1.5,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "FootTie2",
+    "point": [
+     115,
+     1.5,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "FootTie3",
+    "point": [
+     196,
+     1.5,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "FootTie4",
+    "point": [
+     246,
+     1.5,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "BackTie",
+    "point": [
+     274.7,
+     60,
+     115.0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "FrontTie",
+    "point": [
+     104.0,
+     60,
+     82.0
     ]
    }
   },
   {
    "command": "file.export_stl",
    "params": {
-    "path": "../print/can-dispenser-main.stl",
+    "path": "../print/left-wall.stl",
     "bodies": [
-     "Dispenser"
+     "LeftWall"
     ],
     "lay_on_print_faces": true
    }
@@ -35,7 +101,7 @@
   {
    "command": "file.export_stl",
    "params": {
-    "path": "../print/can-dispenser-right-wall.stl",
+    "path": "../print/right-wall.stl",
     "bodies": [
      "RightWall"
     ],
@@ -43,9 +109,62 @@
    }
   },
   {
-   "command": "file.export_3mf",
+   "command": "file.export_stl",
    "params": {
-    "path": "../print/can-dispenser.3mf",
+    "path": "../print/foot-tie-1.stl",
+    "bodies": [
+     "FootTie1"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/foot-tie-2.stl",
+    "bodies": [
+     "FootTie2"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/foot-tie-3.stl",
+    "bodies": [
+     "FootTie3"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/foot-tie-4.stl",
+    "bodies": [
+     "FootTie4"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/back-tie.stl",
+    "bodies": [
+     "BackTie"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/front-tie.stl",
+    "bodies": [
+     "FrontTie"
+    ],
     "lay_on_print_faces": true
    }
   },
