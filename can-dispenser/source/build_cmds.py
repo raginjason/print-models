@@ -25,17 +25,25 @@ w=P['wall_t']; L=P['lane']; c=P['clear']; ch=P['cheek']
 c_=[{"command":"parameters.add","params":{"name":"wall","expression":f"{w} mm"}},
     {"command":"parameters.add","params":{"name":"lane","expression":f"{L} mm"}},
     {"command":"parameters.add","params":{"name":"rail","expression":f"{P['rail']} mm"}},
-    {"command":"parameters.add","params":{"name":"rib","expression":f"{P['rib_t']} mm"}}]
+    {"command":"parameters.add","params":{"name":"rib","expression":f"{P['rib_t']} mm"}},
+    {"command":"parameters.add","params":{"name":"bed_ch","expression":f"{P['bed_ch']} mm"}}]
 c_+=sk("WallSketch",d['wall'])
 c_+=sk("RailsSketch",d['rails'])
-c_+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","distance":"wall","operation":"new","name":"LeftWallPlate","body_name":"LeftWall"}},
+# each wall prints on its outer face, so the plate starts bed_ch in from that face; the first bed_ch is a
+# 45 degree taper between the bed face inset by bed_ch and the full bed face (a chamfer on every bed edge)
+c_+=[{"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"bed_ch","distance":"wall - bed_ch","operation":"new","name":"LeftWallPlate","body_name":"LeftWall"}},
      {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall","distance":"rail","operation":"join","targets":["LeftWall"],"name":"LeftRails"}},
-     {"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"wall + lane","distance":"wall","operation":"new","name":"RightWallPlate","body_name":"RightWall"}},
+     {"command":"solid.extrude","params":{"sketch":"WallSketch","start_offset":"wall + lane","distance":"wall - bed_ch","operation":"new","name":"RightWallPlate","body_name":"RightWall"}},
      {"command":"solid.extrude","params":{"sketch":"RailsSketch","start_offset":"wall + lane - rail","distance":"rail","operation":"join","targets":["RightWall"],"name":"RightRails"}}]
 # guide ribs (issue #1): one band on each wall along the can-centre path, wall + rib deep, so it crosses the windows
 c_+=sk("RibSketch",d['ribs'])
-c_+=[{"command":"solid.extrude","params":{"sketch":"RibSketch","distance":"wall + rib","operation":"join","targets":["LeftWall"],"name":"LeftGuideRib"}},
-     {"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"wall + lane - rib","distance":"rib + wall","operation":"join","targets":["RightWall"],"name":"RightGuideRib"}}]
+c_+=[{"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"bed_ch","distance":"wall + rib - bed_ch","operation":"join","targets":["LeftWall"],"name":"LeftGuideRib"}},
+     {"command":"solid.extrude","params":{"sketch":"RibSketch","start_offset":"wall + lane - rib","distance":"rib + wall - bed_ch","operation":"join","targets":["RightWall"],"name":"RightGuideRib"}}]
+# bed chamfer (AGENTS.md rule 9)
+c_+=sk("BedInSketch",d['bed_in'])
+c_+=[{"command":"solid.extrude","params":{"sketch":"BedInSketch","distance":"bed_ch","taper":"45 deg","operation":"join","targets":["LeftWall"],"name":"LeftBedChamfer"}}]
+c_+=sk("BedSketch",d['bed'])
+c_+=[{"command":"solid.extrude","params":{"sketch":"BedSketch","start_offset":"2*wall + lane - bed_ch","distance":"bed_ch","taper":"-45 deg","operation":"join","targets":["RightWall"],"name":"RightBedChamfer"}}]
 # easier to grab (issue #2): a V notch at the front of the top shelf, grab_w wide at the shelf's front and
 # closing at 45 degrees, so a hand fits over the front can. It trims the front of each top rail; the rest of
 # the V is the open middle of the lane. Seen in print (each wall on its outer face) the cut leans away from
@@ -70,11 +78,20 @@ ft=info['front_tie']
 c_+=[{"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":L,"height":r2(ft['z1']-ft['z0']),"corner":[ft['x0'],w,ft['z0']],"operation":"new","body_name":"FrontTie","name":"FrontTie"}},
      {"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":w,"height":ft['ten_h'],"corner":[ft['x0'],0,ft['z0']],"operation":"join","targets":["FrontTie"],"name":"FrontTenonL"}},
      {"command":"solid.box","params":{"length":r2(ft['x1']-ft['x0']),"width":w,"height":ft['ten_h'],"corner":[ft['x0'],w+L,ft['z0']],"operation":"join","targets":["FrontTie"],"name":"FrontTenonR"}}]
+# bed chamfer on the ties (AGENTS.md rule 9): the four edges of the face each tie prints on
+def bed_edges(body,x0,x1,y0,y1,z):
+    xm=r2((x0+x1)/2); ym=r2((y0+y1)/2)
+    return [{"command":"solid.chamfer","params":{"body":body,"distance":"bed_ch","name":body+"BedChamfer",
+             "edges":[[xm,r2(y0),r2(z)],[xm,r2(y1),r2(z)],[r2(x0),ym,r2(z)],[r2(x1),ym,r2(z)]]}}]
+for i,t in enumerate(info['ties'],1):
+    c_+=bed_edges(f"FootTie{i}",t['x0'],t['x1'],-ch-c,Wtot+ch+c,0)
+c_+=bed_edges("BackTie",bx0,bx1,0,Wtot,bz0)
+c_+=bed_edges("FrontTie",ft['x0'],ft['x1'],0,Wtot,ft['z0'])
 json.dump({"commands":c_},open('batch_full.json','w'),separators=(',',':'))
 # expected volumes (mm3)
 rail=P['rail']
 # rib volume added = rib area * rib + the rib's area that lies over windows * wall
-v_wall=info['wall_area']*w+info['rails_area']*rail+info['rib_area']*P['rib_t']+info['rib_over_windows']*w
+v_wall=info['wall_area']*w-info['bed_perim']*P['bed_ch']**2/2+info['rails_area']*rail+info['rib_area']*P['rib_t']+info['rib_over_windows']*w
 v_ties=sum((t['x1']-t['x0'])*(t['h']*(Wtot+2*(ch+c)) - 2*(w+2*c)*t['slot'] - ((L-2*P['rail']-10)*(t['h']-P['tie_mid_h']) if t['h']>P['tie_mid_h']+4 else 0)) for t in info['ties'])
 v_bt=(bx1-bx0)*((bz1-bz0)*L+2*w*th)
 v_ft=(ft['x1']-ft['x0'])*((ft['z1']-ft['z0'])*L+2*w*ft['ten_h'])

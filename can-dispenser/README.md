@@ -12,7 +12,8 @@ One-lane, front-loading fridge can dispenser for 7 x 12 oz cans (66 mm diameter)
   - Four foot ties: bars that run across the lane under the rails. Each wall has a stub at each foot that drops into a slot at the tie's end (glue it)
   - Back tie: a bar behind the back curve near the top; its tenons go through a square hole in each wall (glue it)
   - Front tie: a bar between the two rows of cans, under the front of the top shelf; its tenons go through a hole in each wall and stiffen the walls where there is no shelf to join them (glue it)
-- About 269 g of PLA if printed solid (1.24 g/cm³), less at normal infill
+- Built to the FDM modeling rules in AGENTS.md: every edge on the bed has a 0.6 mm 45 degree chamfer to hide the first layer's flare, and the glued joints (stubs in slots, tenons in holes) have 0.2 mm clearance per side (`clear` and `bed_ch` in `source/gen_profiles.py`)
+- About 268 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 ![Render](images/iso.png)
 

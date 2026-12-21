@@ -16,7 +16,8 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=128.0, x_top_front=48.0,
          wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
-         clear=0.15, rib_w=6.0, rib_t=1.2,
+         clear=0.2, rib_w=6.0, rib_t=1.2,             # clear: per side on glued joints (AGENTS.md rule 8)
+         bed_ch=0.6,                              # 45 degree chamfer on every edge on the bed (AGENTS.md rule 9)
          grab_w=100.0,                            # issue #2: V notch at the top shelf's front, this wide at the front
          # v7 flat-pack
          wall_t=3.0, lane=127.0, rail=20.0,       # rail = how far each rail reaches in from its wall: past the can's
@@ -126,6 +127,10 @@ for g in pieces:
         if h.area>400: wins.append(h.simplify(0.05))
 wall_w=wall.difference(unary_union(wins)).difference(mortise).difference(fmortise).simplify(0.02)
 ribs=ribs.simplify(0.02)
+# bed face of each wall (it prints on its outer face): the plate plus the ribs where they cross the windows.
+# bed_in is that face inset by bed_ch; a 45 degree taper from it back out to the bed face makes the chamfer.
+bed=unary_union([wall_w,ribs]).buffer(0)
+bed_in=bed.buffer(-P['bed_ch'],join_style=2,mitre_limit=20).simplify(0.02)
 
 def rings(poly):
     out=[]
@@ -136,9 +141,10 @@ def rings(poly):
 info=dict(Ri=Ri,Ro=Ro,U=U,C=C,a_lip=a_lip,
           wall_area=wall_w.area, rails_area=rails.area, rib_area=ribs.area, rib_over_windows=ribs.intersection(unary_union(wins)).area,
           wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie, front_tie=ftie,
-          wall_parts=len(getattr(wall_w,'geoms',[wall_w])),
+          wall_parts=len(getattr(wall_w,'geoms',[wall_w])), bed_perim=bed.length, bed_area=bed.area, bed_in_area=bed_in.area,
+          bed_in_parts=len(getattr(bed_in,'geoms',[bed_in])), bed_rings=len(rings(bed)), bed_in_rings=len(rings(bed_in)),
           npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,rails=rails,ribs=ribs).items()})
-json.dump(dict(P=P,info=info,wall=rings(wall_w),rails=rings(rails),ribs=rings(ribs)),open('profiles.json','w'))
+json.dump(dict(P=P,info=info,wall=rings(wall_w),rails=rings(rails),ribs=rings(ribs),bed=rings(bed),bed_in=rings(bed_in)),open('profiles.json','w'))
 print(json.dumps(info,indent=1))
 # picture for a look
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
