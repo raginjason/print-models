@@ -40,6 +40,23 @@ Agents usually post through the maintainer's GitHub account, so the account name
 - **Units are millimetres and degrees.** Keep sizes as named parameters, not loose numbers.
 - **Keep the project README current** when size, parts, weight or rebuild steps change.
 
+## FDM modeling rules
+
+Both printers are FDM with 0.4 mm nozzles (Bambu Lab P3C, Creality K1 Max), printing PLA unless the issue says otherwise. Follow these when you model a part, and say in the PR where you broke one and why. Rules marked **CI** are checked by `.github/scripts/printability.py` on every part in `print/` (the 3MF plate if there is one, otherwise each STL), so export parts lying the way they print.
+
+1. **Model it the way it prints** (CI: bed contact). Pick the print orientation before you model, and give each part a large flat face on the bed. A part that touches the bed with under 10% of its footprint, or with no flat face at all, warns.
+2. **Put the load along the layers.** A print is weakest where layers join, so a clip, hook, peg or thin arm must not bend across the layer lines. Turn the part or split it so the main stress runs in the X-Y plane.
+3. **Keep overhangs at 45 degrees or less from vertical** (CI). Steeper undersides need support or droop. Use a 45 degree chamfer under a ledge instead of a flat shelf or a round. Anything steeper above the bed warns.
+4. **Keep bridges short** (CI). A flat underside held at both ends prints clean up to about 5 mm and sags past about 10 mm. One held at one end only is an overhang, not a bridge. Flat undersides over 10 mm across warn.
+5. **Make walls at least two lines thick** (CI). With a 0.4 mm nozzle, one line is about 0.45 mm and two are about 0.9 mm. Use 1.2 mm or more for anything that carries load, and size thin walls in whole lines so the slicer doesn't leave a gap. Walls under 0.8 mm warn; under 0.4 mm they fail, because the slicer drops them.
+6. **Keep small features printable.** Pins, posts and ribs at least 2 mm across (3 mm for a free-standing pin, and 5 mm if it has to be strong), raised or cut detail at least 1 mm deep, and text no smaller than about 14 pt. Add a small fillet at the base of a thin pin.
+7. **Design holes to print true.** Vertical holes come out undersize: add about 0.2 mm to the diameter, or leave them small and drill to size. Horizontal holes droop at the top: use a teardrop or a flat-topped shape. A hole that needs to be exact is drilled.
+8. **Leave clearance between parts that fit together.** About 0.2 mm per side for a snug or glued fit, 0.3 mm for parts that slide or turn, and 0.5 mm where fit doesn't matter much. Put the numbers in parameters so they are easy to tune after a test print.
+9. **Chamfer edges on the bed, fillet inside corners.** A 0.4 to 1 mm 45 degree chamfer on every edge that touches the bed hides the first layer's flare (elephant's foot) and helps with lifting corners. A fillet there makes a steep overhang (rule 3). Round inside corners that carry load, and the corners of large flat parts, to cut cracking and warping.
+10. **Print without supports, and export clean parts** (CI: closed meshes, bed size). Split a part, or change its shape, rather than relying on support. Every exported body must be a closed solid, one body per part, and every part must fit a 300 x 300 mm bed (K1 Max) unless the issue says otherwise.
+
+The CI warnings are prompts, not proof: a warning that is fine for this part (for example a short overhang the slicer handles) stays, and the PR says why. A failure must be fixed.
+
 ## Checks before you open a PR
 
 Report numbers, not "looks fine". At minimum:
@@ -50,7 +67,7 @@ Report numbers, not "looks fine". At minimum:
 | Fit on the bed | Every part on one plate for the target printer (Creality K1 Max, 300 x 300 mm) unless the issue says otherwise |
 | Parts | Body count; no interference between parts that shouldn't touch; clearances on joints |
 | Strength | Thinnest wall or feature, and that nothing new is under the project's minimum |
-| Printability | Print orientation, whether supports are needed, meshes closed (watertight) |
+| Printability | Print orientation, whether supports are needed, meshes closed (watertight), and each CI printability warning fixed or explained (see FDM modeling rules) |
 | Material | Estimated PLA grams, before and after |
 | Rebuild | The design still rebuilds after a parameter change |
 
