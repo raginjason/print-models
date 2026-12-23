@@ -50,10 +50,9 @@ def layout(rows, cols):
     return lay
 def span(lay):
     v=np.concatenate([t.reshape(-1,3) for t in lay.values()]); return v.max(0)-v.min(0)
-# the first layout that fits: tall walls leave room for columns of ties past their back
-# ends; long, low walls leave room for every tie between them instead
-for rows,cols in [([['FootTie4','BackTie']],[['FootTie1','FootTie2'],['FootTie3','FrontTie']]),
-                  ([['FootTie4','BackTie'],['FootTie1','FootTie2'],['FootTie3','FrontTie']],[])]:
+# the first layout that fits: the wide ties between the walls, then the rest there too or in a column past them
+for rows,cols in [([['FootTie4','FootTie2'],['FootTie1','FootTie3']],[['BackTie','FrontTie']]),
+                  ([['FootTie4','FootTie2']],[['FootTie1','FootTie3'],['BackTie','FrontTie']])]:
     lay=layout(rows,cols)
     if (span(lay)[:2]<=BED).all(): break
 allv=np.concatenate([t.reshape(-1,3) for t in lay.values()])

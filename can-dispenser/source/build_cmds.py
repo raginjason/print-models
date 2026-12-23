@@ -3,7 +3,7 @@ Bodies: LeftWall, RightWall (each a wall plate with rails and a guide rib), Foot
 y = across the lane: left wall 0..wall, lane wall..wall+lane, right wall after it.
 Writes batch_full.json (the design), run_local.json (the design plus checks) and export.json
 (print faces and the files in print/ and cad/, run on the saved design)."""
-import json
+import json, math
 d=json.load(open('profiles.json'))
 P=d['P']; info=d['info']
 def r2(v): return round(v,3)
@@ -67,6 +67,15 @@ for i,t in enumerate(info['ties'],1):
     if h>P['tie_mid_h']+4:   # lower the middle, between the rails, to save plastic
         y0=w+P['rail']+5; y1=w+L-P['rail']-5
         c_+=[{"command":"solid.box","params":{"length":r2(b-a+2),"width":r2(y1-y0),"height":r2(h-P['tie_mid_h']+1),"corner":[a-1,r2(y0),P['tie_mid_h']],"operation":"cut","targets":[nm],"name":nm+"Relief"}}]
+# hook tabs (issue #19): two tabs under one tie drop between the fridge shelf's long wires, behind its cross-wire.
+# That tie prints on its back face, so the tabs need no support and bend along the layers.
+hk=info['hook_tie']; T2=info['ties'][hk-1]; hx0,hx1=T2['x0'],T2['x1']; hm=(hx0+hx1)/2; hb=f"FootTie{hk}"
+tw=P['tab_w']; dr=P['tab_drop']; tabs=[w+L/2+k*P['wire_pitch']*P['tab_pitches']/2 for k in (-1,1)]
+c_+=[{"command":"parameters.add","params":{"name":"tab_drop","expression":f"{dr} mm"}}]
+for y,sd in zip(tabs,'LR'):
+    c_+=[{"command":"solid.box","params":{"length":r2(hx1-hx0),"width":tw,"height":"tab_drop","corner":[hx0,r2(y-tw/2),"-tab_drop"],"operation":"join","targets":[hb],"name":"HookTab"+sd}}]
+c_+=[{"command":"solid.fillet","params":{"body":hb,"radius":2,"name":"HookRoots","edges":[[hm,r2(y+k*tw/2),0] for y in tabs for k in (-1,1)]}},
+     {"command":"solid.chamfer","params":{"body":hb,"distance":2,"name":"HookLeadIn","edges":[[hm,r2(y+k*tw/2),-dr] for y in tabs for k in (-1,1)]}}]
 # back tie: bar between the walls with a tenon through each wall's mortise
 bt=info['back_tie']
 bx0,bx1,bz0,bz1,th=bt['x0'],bt['x1'],bt['z0'],bt['z1'],bt['ten_h']
@@ -84,7 +93,15 @@ def bed_edges(body,x0,x1,y0,y1,z):
     return [{"command":"solid.chamfer","params":{"body":body,"distance":"bed_ch","name":body+"BedChamfer",
              "edges":[[xm,r2(y0),r2(z)],[xm,r2(y1),r2(z)],[r2(x0),ym,r2(z)],[r2(x1),ym,r2(z)]]}}]
 for i,t in enumerate(info['ties'],1):
-    c_+=bed_edges(f"FootTie{i}",t['x0'],t['x1'],-ch-c,Wtot+ch+c,0)
+    if i!=hk: c_+=bed_edges(f"FootTie{i}",t['x0'],t['x1'],-ch-c,Wtot+ch+c,0)
+# the hooked tie prints on its back face: chamfer the outline of that face, except inside the slots, where it
+# would open up the glue joint
+q=2*(1-math.sqrt(0.5)); hy=[-ch-c,Wtot+ch+c]; hh=T2['h']
+pk=[[hy[0],hh/2],[hy[1],hh/2],[w+L/2,0],[w+L/2,hh],[(hy[0]+tabs[0]-tw/2-2)/2,0],[(hy[1]+tabs[1]+tw/2+2)/2,0]]
+for y in tabs:
+    pk+=[[y,-dr]]
+    for k in (-1,1): pk+=[[y+k*tw/2,-dr/2],[y+k*(tw/2-1),-dr+1],[y+k*(tw/2+q),-q]]
+c_+=[{"command":"solid.chamfer","params":{"body":hb,"distance":"bed_ch","name":hb+"BedChamfer","edges":[[hx1,r2(a),r2(b)] for a,b in pk]}}]
 c_+=bed_edges("BackTie",bx0,bx1,0,Wtot,bz0)
 c_+=bed_edges("FrontTie",ft['x0'],ft['x1'],0,Wtot,ft['z0'])
 json.dump({"commands":c_},open('batch_full.json','w'),separators=(',',':'))
@@ -95,7 +112,7 @@ v_wall=info['wall_area']*w-info['bed_perim']*P['bed_ch']**2/2+info['rails_area']
 v_ties=sum((t['x1']-t['x0'])*(t['h']*(Wtot+2*(ch+c)) - 2*(w+2*c)*t['slot'] - ((L-2*P['rail']-10)*(t['h']-P['tie_mid_h']) if t['h']>P['tie_mid_h']+4 else 0)) for t in info['ties'])
 v_bt=(bx1-bx0)*((bz1-bz0)*L+2*w*th)
 v_ft=(ft['x1']-ft['x0'])*((ft['z1']-ft['z0'])*L+2*w*ft['ten_h'])
-print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),v_front=round(v_ft,1),total=round(2*v_wall+v_ties+v_bt+v_ft,1))))
+print(json.dumps(dict(n=len(c_),bytes=len(json.dumps(c_,separators=(',',':'))),v_wall=round(v_wall,1),v_ties=round(v_ties,1),v_back=round(v_bt,1),v_front=round(v_ft,1),total=round(2*v_wall+v_ties+2*tw*dr*(hx1-hx0)+v_bt+v_ft,1))))
 
 # run_local.json: the build plus the checks (measure, interference, thickness) and the print faces
 chk=[{"command":"inspect.measure","params":{}},
@@ -104,7 +121,7 @@ chk=[{"command":"inspect.measure","params":{}},
      {"command":"body.print_face","params":{"body":"LeftWall","point":[150,0,P['Hw']-2]}},
      {"command":"body.print_face","params":{"body":"RightWall","point":[150,Wtot,P['Hw']-2]}}]
 for i,t in enumerate(info['ties'],1):
-    chk.append({"command":"body.print_face","params":{"body":f"FootTie{i}","point":[t['x0']+4,1.5,0]}})
+    chk.append({"command":"body.print_face","params":{"body":f"FootTie{i}","point":[t['x0']+4,1.5,0] if i!=hk else [hx1,r2(w+L/2),r2(hh/2)]}})
 chk.append({"command":"body.print_face","params":{"body":"BackTie","point":[bx0+4,60,bz0]}})
 chk.append({"command":"body.print_face","params":{"body":"FrontTie","point":[ft['x0']+4,60,ft['z0']]}})
 chk.append({"command":"body.print_faces","params":{}})
