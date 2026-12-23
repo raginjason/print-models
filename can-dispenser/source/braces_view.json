@@ -1,0 +1,8 @@
+{"commands":[
+ {"command":"solid.move","params":{"bodies":["FrontFoot"],"translate":[25,0,0]}},
+ {"command":"solid.move","params":{"bodies":["FrontTie"],"translate":[-30,0,-89]}},
+ {"command":"solid.move","params":{"bodies":["BackFoot"],"translate":[-100,0,0]}},
+ {"command":"solid.move","params":{"bodies":["HookBar"],"translate":[-36,0,0]}},
+ {"command":"solid.move","params":{"bodies":["BackTie"],"translate":[-88,0,-125]}},
+ {"command":"solid.move","params":{"bodies":["LeftWall","RightWall"],"translate":[0,0,-3000]}}
+]}
