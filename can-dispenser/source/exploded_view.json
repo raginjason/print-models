@@ -1,0 +1,4 @@
+{"commands":[
+ {"command":"solid.move","params":{"bodies":["LeftWall"],"translate":[0,-70,0]}},
+ {"command":"solid.move","params":{"bodies":["RightWall"],"translate":[0,70,0]}}
+]}

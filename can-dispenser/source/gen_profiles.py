@@ -3,8 +3,16 @@ x = depth from the front (0) to the back, z = height. Units mm.
 
 v7 prints every part flat (issue #4): each side wall lies on its outer face, with
 rails that stand `rail` mm in from the wall and carry the can ends. The cans roll on
-the rails, so no surface spans the whole lane. Cross ties (the feet and one tie behind
-the back curve, and one between the two rows of cans) hold the walls 127 mm apart.
+the rails, so no surface spans the whole lane. Four cross ties (a front and a back foot,
+one tie behind the back curve and one between the two rows of cans) hold the walls
+127 mm apart.
+
+Issue #18: every joint is keyed, so each tie fits only its own socket and only one way
+up. The front foot's stub ends in a centre tongue and the back foot's in two prongs, in
+closed pockets; the back tie's tenon is an inverted T (8 wide at the bottom) and the
+front tie's a wide, low base under a 6 mm stem, so neither goes into the other's
+mortise or in upside down. Each tie and its sockets carry the same number (1 to 4,
+front to back).
 
 Writes profiles.json: polygons for the wall (outline, windows, stubs for the feet,
 lug with the back tie's mortise) and the rails, plus the tie sizes."""
@@ -14,7 +22,7 @@ from shapely.ops import unary_union
 
 P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
          lip_r=40.0, lip_h=25.0, lip_x=41.0, t=3.0, Hw=128.0, x_top_front=48.0,
-         wall_front_top_x=25.0, feet=[(8,16),(111,119),(192,200),(242,250)],
+         wall_front_top_x=25.0, feet=[(8,18),(241,251)],   # wall stubs of the front and back foot (x0, x1)
          win_margin=6.0, win_member_gap=7.0, web=7.0, web_pitch=55.0, win_round=5.0,
          clear=0.2, rib_w=6.0, rib_t=1.2,             # clear: per side on glued joints (AGENTS.md rule 8)
          bed_ch=0.6,                              # 45 degree chamfer on every edge on the bed (AGENTS.md rule 9)
@@ -24,9 +32,15 @@ P = dict(R=33.0, slope_deg=2.0, base=6.0, tb=3.0, tt=3.0, xc=199.0, topb=90.0,
                                                   # top shoulder (about 16 mm long), so cans roll on their body
          tie_gap=0.3,                             # gap between a foot tie's top and the rail above it
          slot_max=8.0, slot_floor=3.5, cheek=3.0, # foot tie: slot depth (max), material under the slot, outer cheek
-         btie_t=8.0, btie_h=10.0, ten_h=6.0,      # back tie: thickness (x), height (z), tenon height
-         btie_top_gap=3.0, btie_clear=0.8, lug_margin=4.0,
-         tie_mid_h=8.0,                           # foot ties taller than tie_mid_h+4 are cut down to this between the rails
+         key_shallow=4.0,                         # issue #18: foot stub's full-length depth; its key goes down to the slot depth
+         tongue_w=4.0, prong_w=3.0, tie_end=2.4,  # front foot: centre tongue; back foot: a prong at each end; pocket end walls
+         btie_t=8.0, btie_h=10.0,                 # back tie: thickness (x), height (z)
+         bten=((8.0,3.6),(4.0,3.4)),              # back tie tenon, bottom up: (width in x, height) of base and stem (inverted T)
+         ften=((8.0,2.0),(6.0,3.0)),              # front tie tenon, bottom up: a low 8 mm base under a 6 mm stem
+         label_h=6.0, label_d=1.0, label_stroke=1.2,  # numbers on ties and sockets: height, deboss depth (AGENTS.md rule 6), stroke width
+         btie_top_gap=3.0, btie_clear=0.8, lug_margin=4.0, fpad_margin=5.0, lug_label=9.0,   # lug_label: room under the back mortise for its number
+         label_pad=(20.0,28.0,6.0),               # a solid disc (x, z, r) in the window above the front foot, for its number
+         tie_mid_h=8.0, relief_wall=3.0,          # foot ties taller than tie_mid_h+4 are cut down to this, all but relief_wall inside each pocket
          front_tie=(100.0,108.0,82.0,89.0))       # tie between the two rows of cans: x0, x1, z0, z1; tenons through both walls
 R=P['R']; s=math.tan(math.radians(P['slope_deg'])); t=P['t']
 yb=lambda x: P['base']+P['tb']+x*s                 # bottom shelf top (rolling surface)
@@ -60,15 +74,31 @@ def underside(x):
     return U[1]-math.sqrt(Ro**2-(x-xc)**2)
 rails=unary_union([bottom,lip,guide,top]).buffer(0).simplify(0.02)
 
-# foot ties: bars across the lane under the rails, from z=0; each has a slot at both ends
-# that takes a stub of the wall (a bridle joint, glued)
+# foot ties: bars across the lane under the rails, from z=0. Each end has a closed pocket that takes a
+# stub of the wall (glued). The stub reaches key_shallow down over its whole length and a key goes on
+# down to the slot depth: a centre tongue on the front foot, a prong at each end on the back foot.
+# A tongue lands on the back foot's centre ridge and prongs on the front foot's shallow ends, so the
+# feet can't be swapped; each is symmetric, so it goes in either way round.
+def tee(x0,x1,z0,parts,grow=0.0):
+    """A tenon or mortise centred on x0..x1: boxes stacked from z0, each (width, height)."""
+    xm=(x0+x1)/2; out=[]; z=z0
+    for w_,h_ in parts:
+        out.append(box(xm-w_/2-grow, z-grow, xm+w_/2+grow, z+h_+grow)); z+=h_
+    return unary_union(out)
+def key_boxes(kind,a,b,z_lo,z_hi,grow=0.0):
+    """x ranges of the key below the stub's full-length part (grown by `grow` for the pocket)."""
+    xm=(a+b)/2
+    if kind=='tongue': return [box(xm-P['tongue_w']/2-grow, z_lo, xm+P['tongue_w']/2+grow, z_hi)]
+    return [box(a-grow, z_lo, a+P['prong_w']+grow, z_hi), box(b-P['prong_w']-grow, z_lo, b+grow, z_hi)]
 ties=[]; stubs=[]
-for a,b in P['feet']:
-    us=min(underside(a+(b-a)*i/20) for i in range(21))
+for (a,b),kind,num in zip(P['feet'],['tongue','fork'],[1,3]):
+    e=P['tie_end']+c
+    us=min(underside(a-e+(b-a+2*e)*i/40) for i in range(41))       # the tie, end walls included, stays under the rails
     hf=round(us-P['tie_gap'],2)
-    d=round(min(P['slot_max'], hf-P['slot_floor']),2)
-    ties.append(dict(x0=a,x1=b,h=hf,slot=d))
-    stubs.append(Polygon([(a,hf-d),(b,hf-d),(b,underside(b)+1.5),(a,underside(a)+1.5)]))
+    d=round(min(P['slot_max'], hf-P['slot_floor']),2); ds=P['key_shallow']
+    ties.append(dict(x0=round(a-e,2),x1=round(b+e,2),a=a,b=b,h=hf,slot=d,shallow=ds,kind=kind,num=num))
+    stubs.append(unary_union([Polygon([(a,hf-ds),(b,hf-ds),(b,underside(b)+1.5),(a,underside(a)+1.5)])]
+                             +key_boxes(kind,a,b,hf-d,hf-ds+0.01)))
 
 # back tie: a bar behind the back curve near the top, with a tenon at each end that goes
 # through a mortise in a lug on each wall
@@ -76,19 +106,20 @@ bz1=Hw-P['btie_top_gap']; bz0=bz1-P['btie_h']
 bx=xc
 while math.hypot(bx-U[0], bz0-U[1]) < Ro+P['btie_clear']: bx+=0.05
 bx=round(bx+0.05,2)
-btie=dict(x0=bx,x1=bx+P['btie_t'],z0=bz0,z1=bz1,ten_h=P['ten_h'])
+btie=dict(x0=bx,x1=bx+P['btie_t'],z0=bz0,z1=bz1,ten=P['bten'],num=4)
 m=P['lug_margin']
 a_lug0=math.degrees(math.atan2(bz0-m-U[1], bx-m-U[0]))-3          # tie the lug into the back curve
 a_top_wall=math.degrees(math.asin((Hw-U[1])/Ro))
-lug=unary_union([box(bx-m, bz0-m, bx+P['btie_t']+m, Hw)]+[LineString(arc(U,Ro-0.5,a_lug0,a_top_wall,1.0)).buffer(0.01)]).convex_hull.intersection(box(0,0,400,Hw))
-mortise=box(bx-c, bz0-c, bx+P['btie_t']+c, bz0+P['ten_h']+c)
+lug=unary_union([box(bx-m, bz0-m-P['lug_label'], bx+P['btie_t']+m, Hw)]+[LineString(arc(U,Ro-0.5,a_lug0,a_top_wall,1.0)).buffer(0.01)]).convex_hull.intersection(box(0,0,400,Hw))
+mortise=tee(bx,bx+P['btie_t'],bz0,P['bten'],c)
 
 # front tie: a bar across the lane between the two rows of cans, with a tenon at each end that goes through
 # a mortise in a pad on each wall. With rails only `rail` wide, it holds the upper walls square.
 fx0,fx1,fz0,fz1=P['front_tie']
-ftie=dict(x0=fx0,x1=fx1,z0=fz0,z1=fz1,ten_h=fz1-fz0-3)
-fpad=box(fx0-m,fz0-m,fx1+m,fz1+m)
-fmortise=box(fx0-c,fz0-c,fx1+c,fz0+ftie['ten_h']+c)
+ftie=dict(x0=fx0,x1=fx1,z0=fz0,z1=fz1,ten=P['ften'],num=2)
+fm=P['fpad_margin']
+fpad=box(fx0-fm,fz0-fm,fx1+fm,fz1+fm)
+fmortise=tee(fx0,fx1,fz0,P['ften'],c)
 
 # wall outline (1 mm inside the rails' outer edges, so the union keeps the rails' own edges: no slivers)
 # top rail (issues #1 and #3): along the top shelf the wall stops at the guide rib's top edge, half a rib
@@ -98,7 +129,8 @@ rail_top=lambda x: yt(x)+R+P['rib_w']/2
 a_out_top=math.degrees(math.asin((Hw-U[1])/Ro))
 outline=(arc(C,P['lip_r']+t-1,a_lip+2,270.0)+[(xc,yb(xc)-P['tb']+1)]+arc(U,Ro-1,-90.0,a_out_top)
          +[(xc,rail_top(xc)),(P['wall_front_top_x'],rail_top(P['wall_front_top_x']))])
-solid_bits=unary_union([rails]+stubs+[lug,fpad])
+lpad=LineString([P['label_pad'][:2],P['label_pad'][:2]]).buffer(P['label_pad'][2],quad_segs=8)
+solid_bits=unary_union([rails]+stubs+[lug,fpad,lpad])
 wall=unary_union([Polygon(outline),solid_bits]).buffer(0)
 # guide ribs (issue #1): a band along the can-centre path on each wall, rib_t proud of the wall's inner
 # face and as deep as the wall plus rib, so it bars across the windows (the windows stay as they were).
@@ -127,6 +159,18 @@ for g in pieces:
         if h.area>400: wins.append(h.simplify(0.05))
 wall_w=wall.difference(unary_union(wins)).difference(mortise).difference(fmortise).simplify(0.02)
 ribs=ribs.simplify(0.02)
+# issue #18: where each socket's number goes on the wall's inner face. The plate there must be clear of
+# the rails, the guide ribs and the mortises, with room for a label_h digit: the clear spot nearest the socket.
+tie_zone=unary_union([box(t['x0']-1,-1,t['x1']+1,t['h']+1.5) for t in ties])      # hidden inside the foot ties
+clear_face=wall_w.difference(unary_union([rails,ribs]).buffer(1.0)).difference(unary_union([mortise,fmortise]).buffer(1.5)).difference(tie_zone)
+room=clear_face.buffer(-(P['label_h']/2+1.2),join_style=2)
+sockets=[(t['num'],((t['a']+t['b'])/2, t['h'])) for t in ties]+[(2,((fx0+fx1)/2,(fz0+fz1)/2)),(4,((bx+bx+P['btie_t'])/2,(bz0+bz1)/2))]
+from shapely.geometry import Point
+from shapely.ops import nearest_points
+labels=[]
+for num,(sx,sz) in sorted(sockets):
+    q=nearest_points(room, Point(sx,sz))[0]
+    labels.append(dict(num=num, x=round(q.x,2), z=round(q.y,2), dist=round(q.distance(Point(sx,sz)),1)))
 # bed face of each wall (it prints on its outer face): the plate plus the ribs where they cross the windows.
 # bed_in is that face inset by bed_ch; a 45 degree taper from it back out to the bed face makes the chamfer.
 bed=unary_union([wall_w,ribs]).buffer(0)
@@ -140,7 +184,7 @@ def rings(poly):
     return out
 info=dict(Ri=Ri,Ro=Ro,U=U,C=C,a_lip=a_lip,
           wall_area=wall_w.area, rails_area=rails.area, rib_area=ribs.area, rib_over_windows=ribs.intersection(unary_union(wins)).area,
-          wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie, front_tie=ftie,
+          wall_bounds=wall_w.bounds, windows=len(wins), ties=ties, back_tie=btie, front_tie=ftie, labels=labels,
           wall_parts=len(getattr(wall_w,'geoms',[wall_w])), bed_perim=bed.length, bed_area=bed.area, bed_in_area=bed_in.area,
           bed_in_parts=len(getattr(bed_in,'geoms',[bed_in])), bed_rings=len(rings(bed)), bed_in_rings=len(rings(bed_in)),
           npts={k:sum(len(r) for r in rings(v)) for k,v in dict(wall=wall_w,rails=rails,ribs=ribs).items()})
@@ -156,4 +200,5 @@ for poly,col in [(wall_w,'#cfe0f5'),(rails,'tab:blue'),(ribs,'tab:green')]:
 for tdef in ties:
     ax.add_patch(plt.Rectangle((tdef['x0'],0),tdef['x1']-tdef['x0'],tdef['h'],color='tab:orange',alpha=.8))
 ax.add_patch(plt.Rectangle((btie['x0'],btie['z0']),P['btie_t'],P['btie_h'],color='tab:orange',alpha=.8))
+for l in labels: ax.text(l['x'],l['z'],str(l['num']),ha='center',va='center',color='red',fontsize=12)
 ax.set_aspect('equal'); plt.savefig('profile_check.png',dpi=110)

@@ -25,9 +25,9 @@
   {
    "command": "body.print_face",
    "params": {
-    "body": "FootTie1",
+    "body": "FrontFoot",
     "point": [
-     12,
+     9.4,
      1.5,
      0
     ]
@@ -36,31 +36,9 @@
   {
    "command": "body.print_face",
    "params": {
-    "body": "FootTie2",
+    "body": "BackFoot",
     "point": [
-     115,
-     1.5,
-     0
-    ]
-   }
-  },
-  {
-   "command": "body.print_face",
-   "params": {
-    "body": "FootTie3",
-    "point": [
-     196,
-     1.5,
-     0
-    ]
-   }
-  },
-  {
-   "command": "body.print_face",
-   "params": {
-    "body": "FootTie4",
-    "point": [
-     246,
+     242.4,
      1.5,
      0
     ]
@@ -111,9 +89,9 @@
   {
    "command": "file.export_stl",
    "params": {
-    "path": "../print/foot-tie-1.stl",
+    "path": "../print/front-foot.stl",
     "bodies": [
-     "FootTie1"
+     "FrontFoot"
     ],
     "lay_on_print_faces": true
    }
@@ -121,29 +99,9 @@
   {
    "command": "file.export_stl",
    "params": {
-    "path": "../print/foot-tie-2.stl",
+    "path": "../print/back-foot.stl",
     "bodies": [
-     "FootTie2"
-    ],
-    "lay_on_print_faces": true
-   }
-  },
-  {
-   "command": "file.export_stl",
-   "params": {
-    "path": "../print/foot-tie-3.stl",
-    "bodies": [
-     "FootTie3"
-    ],
-    "lay_on_print_faces": true
-   }
-  },
-  {
-   "command": "file.export_stl",
-   "params": {
-    "path": "../print/foot-tie-4.stl",
-    "bodies": [
-     "FootTie4"
+     "BackFoot"
     ],
     "lay_on_print_faces": true
    }
