@@ -1,6 +1,6 @@
 """Lay the exported parts (one STL each, already lying on their print faces at Z=0) out on
 one 300 x 300 plate (Creality K1 Max) and write a 3MF with one object per part.
-Usage: python3 make_plate.py STL_DIR OUT.3mf OUT_PLATE.png  (STL_DIR holds left-wall.stl, foot-tie-1.stl ...)
+Usage: python3 make_plate.py STL_DIR OUT.3mf OUT_PLATE.png  (STL_DIR holds left-wall.stl, front-foot.stl ...)
 The 3MF is written with fixed timestamps, so a rebuild gives the same bytes."""
 import sys, struct, zipfile, numpy as np
 from xml.sax.saxutils import escape
@@ -14,8 +14,8 @@ def read_stl(p):
     a=np.frombuffer(b[84:84+n*50],dtype=np.dtype([('n','<3f4'),('v','<9f4'),('a','<u2')]))
     return a['v'].reshape(-1,3,3).astype(float)
 d=sys.argv[1]
-files={'LeftWall':'left-wall','RightWall':'right-wall','FootTie1':'foot-tie-1','FootTie2':'foot-tie-2',
-       'FootTie3':'foot-tie-3','FootTie4':'foot-tie-4','BackTie':'back-tie','FrontTie':'front-tie'}
+files={'LeftWall':'left-wall','RightWall':'right-wall','FrontFoot':'front-foot','BackFoot':'back-foot',
+       'BackTie':'back-tie','FrontTie':'front-tie'}
 parts={n:read_stl(f'{d}/{f}.stl') for n,f in files.items()}
 def place(tris, rot90=False, at=(0,0)):
     t=tris.copy()
@@ -52,8 +52,8 @@ def span(lay):
     v=np.concatenate([t.reshape(-1,3) for t in lay.values()]); return v.max(0)-v.min(0)
 # the first layout that fits: tall walls leave room for columns of ties past their back
 # ends; long, low walls leave room for every tie between them instead
-for rows,cols in [([['FootTie4','BackTie']],[['FootTie1','FootTie2'],['FootTie3','FrontTie']]),
-                  ([['FootTie4','BackTie'],['FootTie1','FootTie2'],['FootTie3','FrontTie']],[])]:
+for rows,cols in [([['BackFoot','BackTie'],['FrontFoot','FrontTie']],[]),
+                  ([['BackFoot','BackTie']],[['FrontFoot','FrontTie']])]:
     lay=layout(rows,cols)
     if (span(lay)[:2]<=BED).all(): break
 allv=np.concatenate([t.reshape(-1,3) for t in lay.values()])
