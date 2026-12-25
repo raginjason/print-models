@@ -36,6 +36,17 @@
   {
    "command": "body.print_face",
    "params": {
+    "body": "HookBar",
+    "point": [
+     147.2,
+     66.5,
+     5.225
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
     "body": "BackFoot",
     "point": [
      242.4,
@@ -102,6 +113,16 @@
     "path": "../print/back-foot.stl",
     "bodies": [
      "BackFoot"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/hook-bar.stl",
+    "bodies": [
+     "HookBar"
     ],
     "lay_on_print_faces": true
    }

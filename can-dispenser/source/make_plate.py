@@ -14,7 +14,7 @@ def read_stl(p):
     a=np.frombuffer(b[84:84+n*50],dtype=np.dtype([('n','<3f4'),('v','<9f4'),('a','<u2')]))
     return a['v'].reshape(-1,3,3).astype(float)
 d=sys.argv[1]
-files={'LeftWall':'left-wall','RightWall':'right-wall','FrontFoot':'front-foot','BackFoot':'back-foot',
+files={'LeftWall':'left-wall','RightWall':'right-wall','FrontFoot':'front-foot','BackFoot':'back-foot','HookBar':'hook-bar',
        'BackTie':'back-tie','FrontTie':'front-tie'}
 parts={n:read_stl(f'{d}/{f}.stl') for n,f in files.items()}
 def place(tris, rot90=False, at=(0,0)):
@@ -32,14 +32,17 @@ def tie_along_x(n):
     t=parts[n]; return place(t, size(t)[0]<size(t)[1])
 def layout(rows, cols):
     """Left wall at the bottom, rows of ties along X between the walls, the right wall above
-    them; any ties left over stand in columns past the walls' back ends, along Y."""
+    them; any ties left over stand in columns past the walls' back ends, along Y. A tuple in a row is a stack."""
     lay={}; y=2.0
     lay['LeftWall']=place(parts['LeftWall'],at=(1,y)); y+=s['LeftWall'][1]+3
     for row in rows:
-        x=1.0
-        for n in row:
-            t=tie_along_x(n); lay[n]=place(t,at=(x,y)); x+=size(t)[0]+3
-        y+=max(size(lay[n])[1] for n in row)+3
+        x=1.0; top=y
+        for cell in row:
+            yy=y; wide=0
+            for n in (cell if isinstance(cell,tuple) else (cell,)):
+                t=tie_along_x(n); lay[n]=place(t,at=(x,yy)); yy+=size(t)[1]+3; wide=max(wide,size(t)[0])
+            x+=wide+3; top=max(top,yy)
+        y=top
     lay['RightWall']=place(parts['RightWall'],at=(1,y))
     xw=max(lay['LeftWall'][...,0].max(),lay['RightWall'][...,0].max())+2
     for col in cols:
@@ -50,12 +53,8 @@ def layout(rows, cols):
     return lay
 def span(lay):
     v=np.concatenate([t.reshape(-1,3) for t in lay.values()]); return v.max(0)-v.min(0)
-# the first layout that fits: tall walls leave room for columns of ties past their back
-# ends; long, low walls leave room for every tie between them instead
-for rows,cols in [([['BackFoot','BackTie'],['FrontFoot','FrontTie']],[]),
-                  ([['BackFoot','BackTie']],[['FrontFoot','FrontTie']])]:
-    lay=layout(rows,cols)
-    if (span(lay)[:2]<=BED).all(): break
+# the hook bar is wide with its tabs, so the two feet stack beside it; the ties stand past the walls' back ends
+lay=layout([['HookBar',('BackFoot','FrontFoot')]],[['BackTie','FrontTie']])
 allv=np.concatenate([t.reshape(-1,3) for t in lay.values()])
 mn,mx=allv.min(0),allv.max(0)
 off=np.array([(BED-(mx[0]-mn[0]))/2-mn[0],(BED-(mx[1]-mn[1]))/2-mn[1],0])   # centre the layout on the plate
