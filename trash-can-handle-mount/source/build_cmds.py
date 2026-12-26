@@ -1,8 +1,8 @@
 """SolidCraft commands for the trash can handle mount (issue #22). Edit P, then run build.sh.
 Axes: the wire's axis is the origin, x across the wall, y up, z out of the can. The wall's outer
 face is z=0 and its inner face z=-wall_t.
-Bodies: Front (outside: plain flange, plug that fills the broken opening, keyhole
-for the wire) and Back (inside: a dinosaur whose mouth passes over the wire's head, pad and tongue).
+Bodies: Front (outside: plain plate, plug that fills the broken opening, slot
+that slides down over the wire) and Back (inside: a dinosaur whose mouth passes over the wire's head, pad and tongue).
 Writes run_local.json (the design plus checks), export.json (print faces and exports), and
 assembly_check.json (the parts with a stand-in wall and wire) and *_view.json (for the pictures)."""
 import json, math
@@ -16,40 +16,46 @@ P=dict(
     # read off the photos (the plug is drawn well inside them)
     arch_r=3.6,                                # radius of the arch at the top of the opening
     shoulder=4.2,                              # depth below the arch's top where the opening is wider than plug_w
+    # read off the photos of the first test print, against its 6.4 mm tongue. From the wire axis, seen from outside
+    block_x=6.2,                               # raised block to the right of the opening starts here
+    lip_y=0.4, lip_l=4.4, lip_r=4.6,           # below lip_y the wall curves outward, left and right of these
     # fits
-    clear=0.2,                                 # per side: plug in the wall, tongue in the keyhole
+    clear=0.2,                                 # per side: plug in the wall, tongue in the slot (measured to its top)
     wire_clear=0.3,                            # per side: wire turns in its seat
-    head_clear=0.35,                           # per side: head through the keyhole and the back ring
+    head_clear=0.35,                           # per side: head through the back ring
     glue_gap=0.1,                              # end of the plug to the pad, so the flanges close on the wall first
     # shape
     seat_drop=4.2,                             # wire axis below the top of the opening
     land_out=1.2, land_t=4.0,                  # the seat: from z=land_out, land_t long (must be under wire_run)
-    plug_w=9.4, key_drop=3.4,                  # plug width; keyhole's big hole below the wire axis
+    pad_w=9.4, key_drop=3.4,                   # width of the back's pad; centre of the arc that rounds the tongue
+    leg_w=8.4, leg_clear=0.15,                 # the front below the shoulder, between the lips; per side, legs to tongue
     front_t=2.6, back_t=2.4,                   # flanges
-    fl_w=26.0, lap_top=4.3, lap_bot=6.2, fl_r=7.0,   # flange width, overlap above and below the opening, corners
+    pl_l=11.0, pl_r=5.4, pl_bot=0.8, lap_top=4.3, pl_rad=1.5,   # front plate: reach left and right, lower edge, overlap above the opening, corners
     bed_ch=0.6, face_d=1.0,                    # bed chamfer; depth of the dinosaur's features
 )
 top=P['seat_drop']; bot=top-P['open_h']                       # opening, from the wire axis
 seat_r=P['wire_d']/2+P['wire_clear']; key_r=P['head_d']/2+P['head_clear']
 land_in=P['land_out']-P['land_t']
 assert P['land_t']<P['wire_run'], 'the seat is longer than the straight wire'
-assert P['plug_w']<P['open_w']-2*P['clear']
+assert P['pad_w']<P['open_w']-2*P['clear']
+assert P['leg_w']/2<P['lip_l'] and P['pl_r']<P['block_x'] and P['pl_bot']>P['lip_y'], 'the front runs into the outside of the bucket'
 circ=lambda x,y,r:Point(x,y).buffer(r,quad_segs=16)
 c=P['clear']
-# plug: a dome under the arch, then wider below the shoulder, corners cut 1.2 mm at the bottom
-pw=P['plug_w']/2; pb=bot+0.3; sh=top-P['shoulder']
-dome_r=P['arch_r']-c; dome=circ(0,top-P['arch_r'],dome_r)
-plug=unary_union([dome, box(-dome_r,sh-1,dome_r,top-P['arch_r']),
-                  Polygon([(-pw,sh),(-pw,pb+1.2),(-pw+1.2,pb),(pw-1.2,pb),(pw,pb+1.2),(pw,sh)])])
-# keyhole: the head goes through the big hole, then the wire slides up into the seat
-keyhole=unary_union([circ(0,0,seat_r), box(-seat_r,-P['key_drop'],seat_r,0), circ(0,-P['key_drop'],key_r)])
-# tongue: fills the keyhole under the wire. Its top clears the head while the wire is pushed up in its seat
+# plug: a dome under the arch, then a little wider below the shoulder
+pb=bot+0.3; sh=top-P['shoulder']; dome_r=P['arch_r']-c
+def plug_of(w,ch):
+    return unary_union([circ(0,top-P['arch_r'],dome_r), box(-dome_r,sh-1,dome_r,top-P['arch_r']),
+                        Polygon([(-w,sh),(-w,pb+ch),(-w+ch,pb),(w-ch,pb),(w,pb+ch),(w,sh)])])
+lw=P['leg_w']/2; plug=plug_of(lw,0); pad_shape=plug_of(P['pad_w']/2,1.2)
+# tongue: closes the slot under the wire. Its top clears the head while the wire is pushed up in its seat
 tongue_top=-(P['head_d']/2-P['wire_clear']+0.25)
 tongue=circ(0,-P['key_drop'],key_r-c).intersection(box(-9,pb,9,tongue_top))
+tongue_w=tongue.bounds[2]
+# slot in the front: open at the bottom, so the front slides down over the wire; it widens round the tongue
+slot=unary_union([circ(0,0,seat_r), box(-seat_r,-9,seat_r,0), box(-tongue_w-P['leg_clear'],-9,tongue_w+P['leg_clear'],tongue_top+c)])
 ring_hole=circ(0,0,key_r).intersection(box(-9,tongue_top,9,9))
-pad=plug.intersection(box(-9,-20,9,0)).difference(circ(0,0,key_r))
+pad=pad_shape.intersection(box(-9,-20,9,0)).difference(circ(0,0,key_r))
 pad=unary_union([pad,tongue])
-cone=keyhole.buffer(P['front_t']-P['land_out'],quad_segs=16)
 # dinosaur: the back part's outline, a T. rex in profile with the wire's head in its jaws. Drawn as seen
 # from inside the bucket (u to the right, y up), then mirrored, because x runs the other way from there
 cap=lambda pts,r:LineString(pts).buffer(r,quad_segs=12)
@@ -92,19 +98,18 @@ def ext(sk,dist,op,body,name,**k):
     p={"sketch":sk,"distance":dist,"operation":op,"name":name,**k}
     p.update({"body_name":body} if op=='new' else {"targets":[body]})
     return [{"command":"solid.extrude","params":p}]
-names=dict(wall_t='wall_t',front_t='front_t',back_t='back_t',land_out='land_out',land_t='land_t',glue_gap='glue_gap',face_d='face_d',bed_ch='bed_ch',fl_w='fl_w')
+names=dict(wall_t='wall_t',front_t='front_t',back_t='back_t',land_out='land_out',land_t='land_t',glue_gap='glue_gap',face_d='face_d',bed_ch='bed_ch')
 C=[{"command":"parameters.add","params":{"name":n,"expression":f"{P[k]} mm"}} for k,n in names.items()]
-fy0=bot-P['lap_bot']; fy1=top+P['lap_top']; fh=fy1-fy0; fx=P['fl_w']/2; ym=(fy0+fy1)/2
-def flange(body,z,t,bed):
-    f=[{"command":"solid.box","params":{"length":"fl_w","width":r3(fh),"height":t,"corner":["-fl_w/2",r3(fy0),z],"operation":"new","body_name":body,"name":body+"Flange"}}]
-    zz=bed[0]; zm=bed[1]
-    f+=[{"command":"solid.fillet","params":{"body":body,"radius":P['fl_r'],"name":body+"Corners","edges":[[sx*fx,y,zm] for sx in (-1,1) for y in (fy0,fy1)]}},
-        {"command":"solid.chamfer","params":{"body":body,"distance":"bed_ch","name":body+"BedChamfer","edges":[[0,fy0,zz]]}}]
-    return f
-C+=flange("Front",0,"front_t",(P['front_t'],P['front_t']/2))
+# front plate: sits on the flat band above the lips and short of the block; the legs go down between the lips
+fy1=top+P['lap_top']
+plate=box(-P['pl_l'],P['pl_bot'],P['pl_r'],fy1).buffer(-P['pl_rad']).buffer(P['pl_rad'],quad_segs=12)
+legs_shape=box(-lw,pb,lw,P['pl_bot']+2)
+C+=sketch("PlateSketch",plate,"front_t - bed_ch")+ext("PlateSketch","front_t - bed_ch","new","Front","Plate",direction="negative")
+C+=ext("PlateSketch","bed_ch","join","Front","PlateBedChamfer",taper="-45 deg")
+C+=sketch("LegsSketch",legs_shape,0)+ext("LegsSketch","front_t","join","Front","Legs")
 C+=sketch("PlugSketch",plug,"land_out - land_t")+ext("PlugSketch","land_t - land_out","join","Front","Plug")
-C+=sketch("KeyholeSketch",keyhole,"land_out - land_t - 1 mm")+ext("KeyholeSketch","land_t + 1 mm + front_t","cut","Front","Keyhole")
-C+=sketch("MouthSketch",keyhole,"land_out")+ext("MouthSketch","front_t - land_out","cut","Front","Mouth",taper="45 deg")
+C+=sketch("SlotSketch",slot,"land_out - land_t - 1 mm")+ext("SlotSketch","land_t + 1 mm + front_t","cut","Front","Slot")
+C+=sketch("BevelSketch",circ(0,0,seat_r),"land_out")+ext("BevelSketch","front_t - land_out","cut","Front","SeatBevel",taper="45 deg")
 C+=sketch("DinoSketch",dino,"-wall_t - back_t + bed_ch")+ext("DinoSketch","back_t - bed_ch","new","Back","Dino")
 C+=ext("DinoSketch","bed_ch","join","Back","DinoBedChamfer",direction="negative",taper="-45 deg")
 C+=sketch("PadSketch",pad,"-wall_t")+ext("PadSketch","wall_t + land_out - land_t - glue_gap","join","Back","Pad")
@@ -112,7 +117,7 @@ C+=sketch("TongueSketch",tongue,"-wall_t")+ext("TongueSketch","wall_t + land_out
 C+=sketch("RingSketch",ring_hole,"-wall_t - back_t - 1 mm")+ext("RingSketch","wall_t + back_t","cut","Back","HeadHole")
 C+=sketch("DinoFaceSketch",features,"-wall_t - back_t")+ext("DinoFaceSketch","face_d","cut","Back","DinoFace")
 C+=[{"command":"appearance.assign","params":{"bodies":["Front"],"color":"#e0893a"}},{"command":"appearance.assign","params":{"bodies":["Back"],"color":"#6cbf4b"}}]
-faces=[{"command":"body.print_face","params":{"body":"Front","point":[0,r3(fy1-1.0),P['front_t']]}},
+faces=[{"command":"body.print_face","params":{"body":"Front","point":[-8,4,P['front_t']]}},
        {"command":"body.print_face","params":{"body":"Back","point":[-3,7,r3(-P['wall_t']-P['back_t'])]}}]
 chk=[{"command":"inspect.measure","params":{}},{"command":"inspect.interference","params":{}},{"command":"inspect.thickness","params":{"min":1.0}}]
 json.dump({"commands":C+faces+chk},open('run_local.json','w'),indent=None,separators=(',',':'))
@@ -127,6 +132,8 @@ up=0.2                                       # lifted in its seat, as when carry
 wr=P['wire_d']/2; bend=wr+2.0+up; z1=land_in+P['wire_run']
 A=[{"command":"solid.box","params":{"length":70,"width":56,"height":P['wall_t'],"corner":[-42,-45,-P['wall_t']],"operation":"new","body_name":"Wall","name":"Wall"}}]
 A+=sketch("OpeningSketch",opening,-P['wall_t']-1)+ext("OpeningSketch",P['wall_t']+2,"cut","Wall","Opening")
+for name,x0,x1,y1,t in (("Block",P['block_x'],28,11,3.0),("LipLeft",-42,-P['lip_l'],P['lip_y'],2.5),("LipRight",P['lip_r'],P['block_x']+1,P['lip_y'],2.5)):
+    A+=[{"command":"solid.box","params":{"length":r3(x1-x0),"width":r3(y1-bot),"height":t,"corner":[x0,r3(bot),0],"operation":"join","targets":["Wall"],"name":name}}]
 A+=[{"command":"solid.cylinder","params":{"diameter":P['wire_d'],"height":P['wire_run']+1,"base":[0,up,r3(land_in-1)],"operation":"new","body_name":"Wire","name":"Wire"}},
     {"command":"solid.cylinder","params":{"diameter":P['head_d'],"height":2.5,"base":[0,up,r3(land_in-2.5)],"operation":"join","targets":["Wire"],"name":"Head"}},
     {"command":"sketch.create","params":{"plane":"XY","offset":r3(z1),"name":"BendSketch"}},
@@ -143,7 +150,7 @@ for name,cmds in dict(front_view=stand("Front","Back"), in_place_view=A+stand("F
     json.dump({"commands":cmds},open(name+'.json','w'),separators=(',',':'))
 # numbers for the README and the PR
 gap=lambda a,b:round(a.distance(b),2)
-print(json.dumps(dict(flange=[P['fl_w'],r3(fh)],over_wire=round(top-c-seat_r,2),plug_beside_keyhole=round(pw-key_r,2),
+print(json.dumps(dict(plate=[P['pl_l']+P['pl_r'],r3(fy1-P['pl_bot'])],front_h=r3(fy1-pb),over_wire=round(top-c-seat_r,2),leg=round(lw-tongue_w-P['leg_clear'],2),
   dome_beside_seat=round(min(Point(p).distance(circ(0,0,seat_r)) for p in plug.exterior.coords if p[1]>0),2),
   tongue=[round(v,2) for v in tongue.bounds],tongue_h=round(tongue_top-pb,2),head_to_tongue=round(-P['head_d']/2+P['wire_clear']-tongue_top,2),
   wire_drop_max=round(-P['wire_d']/2-tongue_top,2),opening_bottom=round(bot,2),seat_play=round(P['wire_run']-P['land_t'],2),
