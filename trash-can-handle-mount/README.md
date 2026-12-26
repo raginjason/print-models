@@ -1,20 +1,20 @@
 # Trash can handle mount
 
-A two-piece repair for the blue inner bucket of a SimpleHuman trash can, where the strip of plastic under the wire handle's hole broke out. It fills the broken opening, gives the wire a new seat, and has a monster on the outside with the wire coming out of its mouth.
+A two-piece repair for the blue inner bucket of a SimpleHuman trash can, where the strip of plastic under the wire handle's hole broke out. It fills the broken opening and gives the wire a new seat. Inside the bucket, a T. rex in profile holds the end of the wire in its teeth.
 
-![In place, from outside](images/in_place.png)
+![In place, from inside the bucket](images/in_place.png)
 
-- Size: 26 mm wide, 20 mm tall. It stands 2.6 mm off the outside of the wall and 2.4 mm off the inside
-- Two PLA parts, no supports, about 2.8 g in all if printed solid (1.24 g/cm³)
-  - **Front** (green): goes on the outside. Its plug fills the opening and presses on the top of the bucket's own arch when you lift
-  - **Back** (pink): a ring that passes over the wire's head from inside. Its tongue closes the front's keyhole under the wire
+- Two PLA parts, no supports, about 4 g in all if printed solid (1.24 g/cm³)
+  - **Back** (green, the dinosaur, 44.4 x 40.6 mm): goes on the inside, 2.4 mm thick. Its mouth passes over the wire's head, and a tongue behind it closes the front's keyhole under the wire
+  - **Front** (orange, 26 x 20 mm): a plain plate on the outside, 2.6 mm thick. Its plug fills the opening and presses on the top of the bucket's own arch when you lift
+- Both parts print with their visible face on the plate, so the smooth side shows
 - Made for a 4 mm wire with a 6.1 mm head and 5 mm of straight wire behind the head, a 3.64 mm wall, and an opening 14.09 mm wide and 9.5 mm tall (`P` in `source/build_cmds.py`)
-- The wire turns freely: 0.3 mm clearance per side in its seat. The monster is cut into the face, so nothing sticks out where the handle swings
-- The flanges reach 4.3 mm above the opening and 6.2 mm below it, so the wall must be flat there on both sides
+- The wire turns freely: 0.3 mm clearance per side in its seat. Nothing sticks out of the front where the handle swings
+- Flat wall needed outside: 4.3 mm above the opening and 6.2 mm below it. Inside: 4.3 mm above it, and room for the dinosaur, which reaches 27 mm below the opening and 24 mm to the right of it (seen from inside)
 
-![Front](images/front.png)
+![The dinosaur, from inside](images/dino.png)
 
-![From inside: the wire's head sits in the ring](images/inside.png)
+![From outside](images/outside.png)
 
 ![Taken apart](images/exploded.png)
 
@@ -28,7 +28,7 @@ The shape of the opening's arch, and which side the wire's head is on (inside), 
 
 ## Printing
 
-- Print both parts as they lie in the 3MF: the front with the monster face down, the back with its ring down
+- Print both parts as they lie in the 3MF: visible face down, plug and tongue up. A smooth or textured plate shows on the finished parts
 - 100% infill or at least 5 walls: the parts are small and carry the bucket
 
 ## Fitting
@@ -36,8 +36,8 @@ The shape of the opening's arch, and which side the wire's head is on (inside), 
 1. Trim what is left of the broken strip flush with the wall, on both sides, and clear loose bits out of the opening. Don't cut into the arch at the top.
 2. With this end of the wire out of the opening (the good side can stay in), pass its head through the big hole of the front part from the face side, then slide the wire up into the narrow seat.
 3. Push the head and the plug through the opening from outside until the front sits flat on the wall.
-4. From inside, slip the back over the wire's head, tongue downwards, and push it home. Pull the wire up a little if the head catches the tongue. Check that the handle swings.
-5. Take the back off, put CA glue or epoxy on its tongue and on the pad round it, and fit it again. Keep glue off the wire. Hold the two together until it sets.
+4. From inside, slip the dinosaur's mouth over the wire's head, feet down, and push it home. Pull the wire up a little if the head catches the tongue. Check that the handle swings.
+5. Take the dinosaur off, put CA glue or epoxy on its tongue and on the pad round it, and fit it again. A dab of glue or thin double-sided tape behind the body and tail keeps them against the wall. Keep glue off the wire. Hold the two together until it sets.
 
 ## Files
 

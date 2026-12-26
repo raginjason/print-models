@@ -33,10 +33,10 @@ with zipfile.ZipFile(sys.argv[2],'w') as z:
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 fig,ax=plt.subplots(figsize=(7,5))
-for (n,t),col in zip(lay,('#6cbf4b','#e0567a')):
+for (n,t),col in zip(lay,('#e0893a','#6cbf4b')):
     nz=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])[:,2]>1e-9; up=t[nz]; up=up[np.argsort(up[...,2].mean(1))]
     k=up[...,2].mean(1)/t[...,2].max(); rgb=np.array(matplotlib.colors.to_rgb(col))
     ax.add_collection(PolyCollection(up[...,:2],facecolors=rgb*(0.55+0.45*k[:,None]),edgecolors='face',linewidths=0.3))
     ax.text(t[...,0].mean(),t[...,1].min()-2.5,n,ha='center',va='top')
-ax.set_xlim(115,185); ax.set_ylim(130,170); ax.set_aspect('equal'); ax.set_title('As printed, middle of the plate (mm)')
+ax.set_xlim(105,195); ax.set_ylim(120,180); ax.set_aspect('equal'); ax.set_title('As printed, middle of the plate (mm)')
 plt.savefig(sys.argv[3],dpi=110,bbox_inches='tight')

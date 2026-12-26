@@ -18,9 +18,9 @@ for f in ('checks.json','assembly.json'):
     assert n==[0], f'{f}: parts interfere: {n}'"
 $py make_plate.py ../print ../print/trash-can-handle-mount.3mf ../images/plate.png
 snap() { out=$1; shift; $sc snapshot "$@" --in $design --out ../images/$out.png --no-grid --no-axes --width 1000 --height 700 >/dev/null; }
-snap front front_view.json --camera '{"target":[0,0,-1.5],"yaw":0,"pitch":0,"distance":45}'
-snap in_place in_place_view.json --camera '{"target":[0,0,0],"yaw":0.55,"pitch":0.3,"distance":90}'
-snap inside in_place_view.json --camera '{"target":[0,0,-4],"yaw":2.6,"pitch":0.3,"distance":80}'
-snap exploded exploded_view.json --camera '{"target":[0,0,-4],"yaw":0.95,"pitch":0.3,"distance":115}'
+snap dino front_view.json --camera '{"target":[-8,0,-12],"yaw":3.1416,"pitch":0,"distance":85}'
+snap in_place in_place_view.json --camera '{"target":[-8,0,-10],"yaw":2.65,"pitch":0.25,"distance":115}'
+snap outside in_place_view.json --camera '{"target":[-4,0,-6],"yaw":0.55,"pitch":0.3,"distance":115}'
+snap exploded exploded_view.json --camera '{"target":[-6,0,-10],"yaw":2.3,"pitch":0.3,"distance":140}'
 snap section in_place_view.json --section x=0,flip --camera '{"target":[0,0,0],"yaw":1.5708,"pitch":0,"distance":45}'
 echo "built; no interference; check results are in source/checks.json and source/assembly.json"

@@ -1,12 +1,13 @@
 """SolidCraft commands for the trash can handle mount (issue #22). Edit P, then run build.sh.
 Axes: the wire's axis is the origin, x across the wall, y up, z out of the can. The wall's outer
 face is z=0 and its inner face z=-wall_t.
-Bodies: Front (outside: flange with the monster face, plug that fills the broken opening, keyhole
-for the wire) and Back (inside: ring that passes over the wire's head, pad and tongue).
+Bodies: Front (outside: plain flange, plug that fills the broken opening, keyhole
+for the wire) and Back (inside: a dinosaur whose mouth passes over the wire's head, pad and tongue).
 Writes run_local.json (the design plus checks), export.json (print faces and exports), and
 assembly_check.json (the parts with a stand-in wall and wire) and *_view.json (for the pictures)."""
 import json, math
-from shapely.geometry import Point, Polygon, box
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 P=dict(
     # measured by the maintainer
@@ -26,7 +27,7 @@ P=dict(
     plug_w=9.4, key_drop=3.4,                  # plug width; keyhole's big hole below the wire axis
     front_t=2.6, back_t=2.4,                   # flanges
     fl_w=26.0, lap_top=4.3, lap_bot=6.2, fl_r=7.0,   # flange width, overlap above and below the opening, corners
-    bed_ch=0.6, face_d=1.0,                    # bed chamfer; depth of the monster's features
+    bed_ch=0.6, face_d=1.0,                    # bed chamfer; depth of the dinosaur's features
 )
 top=P['seat_drop']; bot=top-P['open_h']                       # opening, from the wire axis
 seat_r=P['wire_d']/2+P['wire_clear']; key_r=P['head_d']/2+P['head_clear']
@@ -48,19 +49,29 @@ tongue=circ(0,-P['key_drop'],key_r-c).intersection(box(-9,pb,9,tongue_top))
 ring_hole=circ(0,0,key_r).intersection(box(-9,tongue_top,9,9))
 pad=plug.intersection(box(-9,-20,9,0)).difference(circ(0,0,key_r))
 pad=unary_union([pad,tongue])
-# monster: a wide grin (keyhole = open mouth) with blunt teeth, and two crossed eyes. All cut into the
-# face, so nothing sticks out where the handle swings
-upper=lambda x:-0.3+0.026*x*x
-lower=lambda x:-8.4+0.12*x*x        # low enough to take in the whole bevel round the keyhole
-xs=[-9.2+18.4*i/32 for i in range(33)]
-grin=Polygon([(x,upper(x)) for x in xs]+[(x,min(lower(x),upper(x)-0.5)) for x in reversed(xs)]).buffer(-0.4).buffer(0.4)
-def tooth(x,s,h,w):                          # s=1 hangs from the upper lip, -1 stands on the lower one
-    lip=upper(x) if s>0 else lower(x)
-    return Polygon([(x-w/2-0.3,lip+s*0.6),(x+w/2+0.3,lip+s*0.6),(x+0.5,lip-s*h),(x-0.5,lip-s*h)])
 cone=keyhole.buffer(P['front_t']-P['land_out'],quad_segs=16)
-teeth=unary_union([tooth(k*x,s,h,w) for k in (-1,1) for x,s,h,w in ((5.0,1,2.2,2.4),(7.6,1,1.4,1.6),(5.6,-1,1.3,1.8))])
-grin=grin.difference(teeth)
-eyes=[circ(s*5.4,4.7,2.3).difference(circ(s*4.9,4.5,1.0)) for s in (-1,1)]
+# dinosaur: the back part's outline, a T. rex in profile with the wire's head in its jaws. Drawn as seen
+# from inside the bucket (u to the right, y up), then mirrored, because x runs the other way from there
+cap=lambda pts,r:LineString(pts).buffer(r,quad_segs=12)
+smooth=lambda g,r:g.buffer(r,quad_segs=8).buffer(-2*r,quad_segs=8).buffer(r,quad_segs=8)
+skull=Polygon([(-13.0,2.6),(-13.8,4.6),(-12.8,7.0),(-9.5,7.9),(-4,7.4),(0,8.5),(8,8.5),(12,6.8),(13.8,3),(14.6,-3),(16.5,-9),
+               (4,-12),(3.5,-9.6),(-4,-9.2),(-9.5,-8.6),(-12.2,-6.6),(-12.4,-4.4),(-10.6,-3.0),(-10.2,-0.6),(-10.8,1.6)])
+body=affinity.scale(Point(0,0).buffer(1,quad_segs=24),8.2,9.6); body=affinity.translate(body,9.6,-17.5)
+tail=Polygon([(13,-10),(18.5,-15.5),(23,-17.2),(27.5,-15.8),(31,-11.5),(30.6,-17.5),(26,-22.5),(19,-24.8),(12,-26)])
+legs=unary_union([g for a in (3.6,14.4) for g in (cap([(a+0.8,-23),(a+0.4,-29.5)],2.5),cap([(a,-30.6),(a-3.2,-30.6)],1.5))])
+arms=unary_union([cap([(4,-14.5),(-0.6,-15.4),(-1.8,-13.6)],1.3)])
+spikes=unary_union([Polygon([(x-1.8*dy,y+1.8*dx),(x+2.6*dx,y+2.6*dy),(x+1.8*dy,y-1.8*dx),(x-3*dx,y-3*dy)])
+                    for x,y,dx,dy in ((13.9,0.8,0.99,0.12),(15.3,-5.0,0.96,0.28),(17.4,-10.6,0.87,0.5))])
+dino=smooth(unary_union([smooth(unary_union([skull,body,tail]),1.5),legs,arms,spikes]),0.7)
+assert not dino.interiors, 'the dinosaur has a hole in it'
+# cut into its face: the open mouth with teeth left standing, eye, nostril and the line of the thigh
+jaws=Polygon([(-16,2.3),(-10.8,1.7),(-3,2.6),(3,1.2),(7.6,1.6),(8.4,0.4),(3,-2.6),(-3,-3.4),(-10.6,-3.2),(-16,-3.2)])
+teeth=unary_union([Polygon([(u-1.1,2.9),(u+1.1,2.9),(u+0.5,0.5),(u-0.5,0.5)]) for u in (-9.0,-6.0)]
+                 +[Polygon([(u-1.1,-4),(u+1.1,-4),(u+0.5,-1.6),(u-0.5,-1.6)]) for u in (-7.5,-4.6)])
+features=unary_union([smooth(jaws,0.3).difference(teeth), circ(5.6,5.5,1.5),
+                      circ(-10.6,5.4,0.8), cap([(13+4.6*math.cos(math.radians(a)),-23.4+4.6*math.sin(math.radians(a))) for a in range(-10,131,10)],0.6)])
+mirror=lambda g:affinity.scale(g,-1,1,origin=(0,0))
+dino,features=mirror(dino),mirror(features)
 r3=lambda v:round(v,3)
 def ring(r):
     pts=[]
@@ -94,14 +105,15 @@ C+=flange("Front",0,"front_t",(P['front_t'],P['front_t']/2))
 C+=sketch("PlugSketch",plug,"land_out - land_t")+ext("PlugSketch","land_t - land_out","join","Front","Plug")
 C+=sketch("KeyholeSketch",keyhole,"land_out - land_t - 1 mm")+ext("KeyholeSketch","land_t + 1 mm + front_t","cut","Front","Keyhole")
 C+=sketch("MouthSketch",keyhole,"land_out")+ext("MouthSketch","front_t - land_out","cut","Front","Mouth",taper="45 deg")
-C+=sketch("FaceSketch",unary_union([grin,*eyes]),"front_t - face_d")+ext("FaceSketch","face_d","cut","Front","MonsterFace")
-C+=flange("Back","-wall_t - back_t","back_t",(-P['wall_t']-P['back_t'],-P['wall_t']-P['back_t']/2))
+C+=sketch("DinoSketch",dino,"-wall_t - back_t + bed_ch")+ext("DinoSketch","back_t - bed_ch","new","Back","Dino")
+C+=ext("DinoSketch","bed_ch","join","Back","DinoBedChamfer",direction="negative",taper="-45 deg")
 C+=sketch("PadSketch",pad,"-wall_t")+ext("PadSketch","wall_t + land_out - land_t - glue_gap","join","Back","Pad")
 C+=sketch("TongueSketch",tongue,"-wall_t")+ext("TongueSketch","wall_t + land_out","join","Back","Tongue")
 C+=sketch("RingSketch",ring_hole,"-wall_t - back_t - 1 mm")+ext("RingSketch","wall_t + back_t","cut","Back","HeadHole")
-C+=[{"command":"appearance.assign","params":{"bodies":["Front"],"color":"#6cbf4b"}},{"command":"appearance.assign","params":{"bodies":["Back"],"color":"#e0567a"}}]
+C+=sketch("DinoFaceSketch",features,"-wall_t - back_t")+ext("DinoFaceSketch","face_d","cut","Back","DinoFace")
+C+=[{"command":"appearance.assign","params":{"bodies":["Front"],"color":"#e0893a"}},{"command":"appearance.assign","params":{"bodies":["Back"],"color":"#6cbf4b"}}]
 faces=[{"command":"body.print_face","params":{"body":"Front","point":[0,r3(fy1-1.0),P['front_t']]}},
-       {"command":"body.print_face","params":{"body":"Back","point":[0,r3(fy1-1.5),r3(-P['wall_t']-P['back_t'])]}}]
+       {"command":"body.print_face","params":{"body":"Back","point":[-3,7,r3(-P['wall_t']-P['back_t'])]}}]
 chk=[{"command":"inspect.measure","params":{}},{"command":"inspect.interference","params":{}},{"command":"inspect.thickness","params":{"min":1.0}}]
 json.dump({"commands":C+faces+chk},open('run_local.json','w'),indent=None,separators=(',',':'))
 ex=[{"command":"file.export_stl","params":{"path":f"../print/{b.lower()}.stl","bodies":[b],"lay_on_print_faces":True}} for b in ("Front","Back")]
@@ -113,7 +125,7 @@ opening=unary_union([circ(0,top-P['arch_r'],P['arch_r']), box(-P['arch_r'],sh-1,
                      box(-P['open_w']/2,bot,P['open_w']/2,sh+0.2)])
 up=0.2                                       # lifted in its seat, as when carrying
 wr=P['wire_d']/2; bend=wr+2.0+up; z1=land_in+P['wire_run']
-A=[{"command":"solid.box","params":{"length":60,"width":44,"height":P['wall_t'],"corner":[-30,-30,-P['wall_t']],"operation":"new","body_name":"Wall","name":"Wall"}}]
+A=[{"command":"solid.box","params":{"length":70,"width":56,"height":P['wall_t'],"corner":[-42,-45,-P['wall_t']],"operation":"new","body_name":"Wall","name":"Wall"}}]
 A+=sketch("OpeningSketch",opening,-P['wall_t']-1)+ext("OpeningSketch",P['wall_t']+2,"cut","Wall","Opening")
 A+=[{"command":"solid.cylinder","params":{"diameter":P['wire_d'],"height":P['wire_run']+1,"base":[0,up,r3(land_in-1)],"operation":"new","body_name":"Wire","name":"Wire"}},
     {"command":"solid.cylinder","params":{"diameter":P['head_d'],"height":2.5,"base":[0,up,r3(land_in-2.5)],"operation":"join","targets":["Wire"],"name":"Head"}},
@@ -135,4 +147,5 @@ print(json.dumps(dict(flange=[P['fl_w'],r3(fh)],over_wire=round(top-c-seat_r,2),
   dome_beside_seat=round(min(Point(p).distance(circ(0,0,seat_r)) for p in plug.exterior.coords if p[1]>0),2),
   tongue=[round(v,2) for v in tongue.bounds],tongue_h=round(tongue_top-pb,2),head_to_tongue=round(-P['head_d']/2+P['wire_clear']-tongue_top,2),
   wire_drop_max=round(-P['wire_d']/2-tongue_top,2),opening_bottom=round(bot,2),seat_play=round(P['wire_run']-P['land_t'],2),
-  face_to_mouth_eye=round(min(gap(e,cone) for e in eyes),2),eye_to_grin=round(min(gap(e,grin) for e in eyes),2))))
+  dino_size=[round(b-a,2) for a,b in ((dino.bounds[0],dino.bounds[2]),(dino.bounds[1],dino.bounds[3]))],
+  dino_lap=round(min(Point(p).distance(opening) for p in dino.exterior.coords),2),dino_around_head=round(min(Point(p).distance(ring_hole) for p in dino.exterior.coords),2),covers_opening=dino.contains(opening))))
