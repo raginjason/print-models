@@ -31,6 +31,9 @@ The shape of the opening's arch, and which side the wire's head is on (inside), 
 - Print both parts as they lie in the 3MF: visible face down, plug and tongue up. A smooth or textured plate shows on the finished parts
 - 100% infill or at least 5 walls: the parts are small and carry the bucket
 
+- Bambu Studio says "The 3mf is not from Bambu Lab, load geometry data and color data only" when you open the 3MF. That is expected: it has no printer or filament settings, so choose your own
+- For other colours, give each object its own filament in the slicer
+
 ## Fitting
 
 1. Trim what is left of the broken strip flush with the wall, on both sides, and clear loose bits out of the opening. Don't cut into the arch at the top.
@@ -41,7 +44,7 @@ The shape of the opening's arch, and which side the wire's head is on (inside), 
 
 ## Files
 
-- `print/trash-can-handle-mount.3mf`: both parts on one 300 x 300 plate
+- `print/trash-can-handle-mount.3mf`: both parts on one 300 x 300 plate, as two objects in different colours (the plate orange, the dinosaur green)
 - `print/front.stl`, `print/back.stl`: one STL per part, lying on its print face
 - `cad/trash-can-handle-mount.sc`: SolidCraft design with feature history
 - `cad/trash-can-handle-mount.step`: exact solid geometry for other CAD programs
