@@ -1,0 +1,114 @@
+{
+ "commands": [
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Base",
+    "point": [
+     123.25,
+     44.25,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Lid",
+    "point": [
+     123.25,
+     44.25,
+     29.6
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Insert",
+    "point": [
+     156.0,
+     55.25,
+     7.5
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "LatchL",
+    "point": [
+     56.7,
+     -7.7,
+     15.0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "LatchR",
+    "point": [
+     199.2,
+     -7.7,
+     15.0
+    ]
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/base.stl",
+    "bodies": [
+     "Base"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/lid.stl",
+    "bodies": [
+     "Lid"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/insert.stl",
+    "bodies": [
+     "Insert"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/latch.stl",
+    "bodies": [
+     "LatchL"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "../cad/caliper-case.step",
+    "format": "step"
+   }
+  }
+ ]
+}
