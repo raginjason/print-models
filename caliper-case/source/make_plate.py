@@ -1,8 +1,10 @@
 """Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white lid text:
 - print/plate-1-lid-insert.3mf: the lid with its text, face down, and the insert (two colours)
 - print/plate-2-base-latches.3mf: the base and both latches (one colour)
-The lid and its text are two parts of one object, so a slicer gives each its own filament and keeps them
-aligned. Also writes print/lid.stl and print/lid-text.stl, which share one origin, and images/plates.png.
+The lid is one object with the lettering built in: the letters are a second part of it, only so that a slicer
+can give them their own filament, and they print fused into the lid. Also writes print/lid.stl, the whole lid
+as one mesh (an STL holds no colours), and images/plates.png. The colours use the 3MF materials extension, on
+the object and its triangles, as in trash-can-handle-mount.
 The 3MFs have fixed timestamps, so a rebuild gives the same bytes."""
 import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -24,19 +26,22 @@ def lo(t): return t.reshape(-1, 3).min(0)
 def hi(t): return t.reshape(-1, 3).max(0)
 def size(t): return hi(t) - lo(t)
 
-lid, text = (read(f'raw-{f}.stl') * [1, -1, -1] for f in ('lid', 'lid-text'))     # turned over: outer face on the bed
-o = lo(lid); lid, text = lid - o, text - o
+lid, text = (read(f'raw-{f}.stl') * [1, -1, -1] for f in ('lid', 'lid-text'))
+whole = read('raw-lid-whole.stl') * [1, -1, -1]     # turned over: outer face on the bed
+o = lo(whole); lid, text, whole = lid - o, text - o, whole - o
+vol = lambda t: np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
+assert abs(vol(lid) + vol(text) - vol(whole)) < 1, 'the lettering does not fill its pockets in the lid'
 assert abs(lo(text)[2]) < 1e-3, 'the text does not reach the lid face'
-write('../print/lid.stl', lid); write('../print/lid-text.stl', text)
+write('../print/lid.stl', whole)
 parts = {f: read(f'../print/{f}.stl') for f in ('base', 'insert', 'latch')}
 for f, t in parts.items():
     if f != 'latch' and size(t)[0] < size(t)[1]: t = t[..., [1, 0, 2]] * [-1, 1, 1]
     parts[f] = t - lo(t)
-for f, t in [*parts.items(), ('lid', lid), ('lid-text', text)]: print(f, 'as printed', size(t).round(2))
+for f, t in [*parts.items(), ('lid', whole), ('lettering', text)]: print(f, 'as printed', size(t).round(2))
 # an object is (name, [(part name, triangles, colour), ...])
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
-lid_ob = ('lid', [('lid', lid, BLACK), ('lid-text', text, WHITE)])
+lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE)])
 def placed(obs, name, front=None):
     """Centre the objects on the plate, or put them `front` mm from its front edge."""
     v = np.concatenate([t.reshape(-1, 3) for _, ps in obs for _, t, _ in ps])
@@ -52,21 +57,21 @@ plate2 = placed([one('base', 'base'), one('latch-1', 'latch', 90, yb), one('latc
 
 X = '<?xml version="1.0" encoding="UTF-8"?>\n'; O = 'http://schemas.openxmlformats.org/package/2006/'; M = 'http://schemas.microsoft.com/3dmanufacturing/'
 def write_3mf(path, obs):
-    res = '<basematerials id="1">' + ''.join(f'<base name="{n}" displaycolor="{c}"/>' for n, c in COLORS) + '</basematerials>'
+    res = ''.join(f'<m:colorgroup id="{101 + k}"><m:color color="{c}"/></m:colorgroup>' for k, (_, c) in enumerate(COLORS))
     items = ''; i = 1
     for name, ps in obs:
         ids = []
         for n, t, c in ps:
             uv, inv = np.unique(t.reshape(-1, 3).round(5), axis=0, return_inverse=True); i += 1; ids.append(i)
             vs = ''.join('<vertex x="%.5f" y="%.5f" z="%.5f"/>' % tuple(p) for p in uv)
-            ts = ''.join('<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(p) for p in inv.reshape(-1, 3) if len(set(p)) == 3)
-            res += f'<object id="{i}" type="model" name="{n}" pid="1" pindex="{c}"><mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object>'
+            ts = ''.join('<triangle v1="%d" v2="%d" v3="%d" ' % tuple(p) + f'pid="{101 + c}" p1="0"/>' for p in inv.reshape(-1, 3) if len(set(p)) == 3)
+            res += f'<object id="{i}" type="model" name="{n}" pid="{101 + c}" pindex="0"><mesh><vertices>{vs}</vertices><triangles>{ts}</triangles></mesh></object>'
         if len(ids) > 1:
             i += 1; res += f'<object id="{i}" type="model" name="{name}"><components>' + ''.join(f'<component objectid="{k}"/>' for k in ids) + '</components></object>'
         items += f'<item objectid="{i}"/>'
     files = {'[Content_Types].xml': f'{X}<Types xmlns="{O}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
              '_rels/.rels': f'{X}<Relationships xmlns="{O}relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="{M}2013/01/3dmodel"/></Relationships>',
-             '3D/3dmodel.model': f'{X}<model unit="millimeter" xml:lang="en-US" xmlns="{M}core/2015/02"><resources>{res}</resources><build>{items}</build></model>'}
+             '3D/3dmodel.model': f'{X}<model unit="millimeter" xml:lang="en-US" xmlns="{M}core/2015/02" xmlns:m="{M}material/2015/02"><resources>{res}</resources><build>{items}</build></model>'}
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for n, d in files.items():
             info = zipfile.ZipInfo(n, date_time=(1980, 1, 1, 0, 0, 0)); info.compress_type = zipfile.ZIP_DEFLATED; info.external_attr = 0o644 << 16

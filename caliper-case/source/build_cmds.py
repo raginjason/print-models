@@ -248,7 +248,11 @@ json.dump({"commands": faces + [{"command": "file.export_stl", "params": {"path"
            # the lid and its text keep their place to each other: make_plate.py turns both over together
            + [{"command": "file.export_stl", "params": {"path": f"raw-{f}.stl", "bodies": b, "lay_on_print_faces": False,
                "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"))]
-           + [{"command": "file.export", "params": {"path": "../cad/caliper-case.step", "format": "step"}}]}, open('export.json', 'w'), indent=1)
+           + [{"command": "file.export", "params": {"path": "../cad/caliper-case.step", "format": "step"}},
+              # the lid as one piece, lettering included, for print/lid.stl (this script doesn't save the design)
+              {"command": "solid.combine", "params": {"target": "Lid", "tools": TEXT, "operation": "join", "name": "OnePieceLid"}},
+              {"command": "file.export_stl", "params": {"path": "raw-lid-whole.stl", "bodies": ["Lid"], "lay_on_print_faces": False,
+               "flat_faces": "compact", "curved_faces": "chord"}}]}, open('export.json', 'w'), indent=1)
 
 # ---- stand-ins for what goes in the case ----------------------------------------------------
 C.clear(); z0 = floor_t + paper_h + ins_t

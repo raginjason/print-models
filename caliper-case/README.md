@@ -8,8 +8,8 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Rod: its 8 mm steel ends sit in two open cups, so the 12.2 mm grip hangs free and is easy to grab
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
-- Five PLA parts (the lid has its text as a second body) on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, insert and two latches
-- Lid text: "Mitutoyo" and the model, CD-6"ASX, in plain letters (DejaVu Sans Bold, not the logo). The text is flat: a second colour inlaid 1 mm deep, level with the lid's surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
+- Five PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, insert and two latches
+- Lid text: "Mitutoyo" and the model, CD-6"ASX, in plain letters (DejaVu Sans Bold, not the logo). The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
 - Walls: 2.4 mm on the base, 2 mm floor and lid, 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
 - About 247 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
@@ -34,9 +34,10 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 - Plate 1, `print/plate-1-lid-insert.3mf`: the lid and the insert, in two colours. The lid prints with its lettering face down, so the text comes out flat and level with the lid. Only the bottom 1 mm (5 layers at 0.2 mm) has two colours. The back 38 mm of the plate is free for the slicer's prime tower
 - Plate 2, `print/plate-2-base-latches.3mf`: the base and both latches, in one colour
 - The parts are 246.5 mm long on a 256 mm plate, so there is under 5 mm at each side: skip the brim and skirt
-- In the 3MF files the lid is one object with two parts, `lid` (black) and `lid-text` (white). For other colours, give each part its own filament. For one colour, give both the same filament
+- The lettering is built into the lid, not a separate piece. In the 3MF the lid is one object, and its lettering is a second part inside it (`lettering`, white) only so the slicer can give it its own filament. Don't split the object or move the parts
+- If the lid comes in as one colour, open the lid in the object list and set the filament of `lettering`
+- For a lid in one colour, print `lid.stl`: the whole lid as one solid. An STL can't hold colours
 - The 3MFs have no printer or filament settings, so choose your own
-- With STLs, load `lid.stl` and `lid-text.stl` together as one object with two parts: they share one origin, so they line up
 
 ## Assembly
 
