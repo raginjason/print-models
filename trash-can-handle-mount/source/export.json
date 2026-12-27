@@ -1,0 +1,53 @@
+{
+ "commands": [
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Front",
+    "point": [
+     -8,
+     4,
+     2.6
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Back",
+    "point": [
+     -3,
+     7,
+     -6.04
+    ]
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/front.stl",
+    "bodies": [
+     "Front"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/back.stl",
+    "bodies": [
+     "Back"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "../cad/trash-can-handle-mount.step",
+    "format": "step"
+   }
+  }
+ ]
+}
