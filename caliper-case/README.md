@@ -9,8 +9,9 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
 - Five flat PLA parts on one 300 x 300 plate (Creality K1 Max), no supports, tallest part 24 mm: base, lid, insert and two latches
+- Name panel: a 75.6 x 30.5 mm panel recessed 1 mm into the lid, with "Mitutoyo" and the model, CD-6"ASX, in raised plain text (DejaVu Sans Bold, not the logo). The text ends flush with the lid. The lid is 1 mm thicker inside behind the panel, so it stays 2 mm thick there; keep the panel clear of the display body at the left, which needs that room
 - Walls: 2.4 mm on the base, 2 mm floor and lid, 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
-- About 247 g of PLA if printed solid (1.24 g/cm³), less at normal infill
+- About 248 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 The caliper, rod and papers in the pictures are simple stand-ins.
 
@@ -21,6 +22,8 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 ![Exploded: the papers go under the insert](images/exploded.png)
 
 ![Closed](images/closed.png)
+
+![Name panel](images/name_panel.png)
 
 ![Section through a latch](images/latch.png)
 
@@ -60,4 +63,6 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `cal_len`, `beam_w`, `jaw_low`, `jaw_up`, `cal_clear` | caliper pocket |
 | `rod_end_d`, `rod_clear`, `rod_len` | rod cups |
 | `pin_tight`, `pin_loose` | hinge and latch hole sizes over the filament's 1.75 mm |
+| `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid; the build prints the widest gap the panel floor has to bridge (9.0 mm now, keep it under 10) |
+| `panel_w`, `panel_h`, `panel_dx`, `panel_dy`, `panel_d` | panel size, position from the lid's centre, and depth |
 | `latch_t`, `nose_ch`, `hook_gap` | how stiff the latches are and how hard they snap (0.32 mm of spring now) |

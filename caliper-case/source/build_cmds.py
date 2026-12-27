@@ -29,6 +29,15 @@ P = dict(
     lid_h=8.6,        # lid height; the base gets the rest
     lip_t=1.6, lip_h=2.0, lip_clear=0.4,
     pad_l=20.0, pad_w=4.0,   # pads that hold the insert up over the papers
+    # --- name panel on the lid: recessed, with plain raised text (company and model name, not the logo) ---
+    name_text='Mitutoyo', model_text='CD-6"ASX',   # the model as printed on the inspection certificate in issue #24
+    font='DejaVu Sans', font_weight='bold',        # ships with matplotlib, so every build draws the same letters
+    name_size=13.0, model_size=11.8,               # font size in mm; capitals are 0.73 of it
+    panel_w=75.6, panel_h=30.5, panel_r=3.0,       # the original case's panel is 75.56 mm wide
+    panel_dx=0.0, panel_dy=0.0,                    # panel centre, from the lid's centre
+    text_margin=3.5, line_gap=5.0,                 # panel's lower edge to the model name; model name to the company name's baseline
+    panel_d=1.0,      # recess depth, and so the height of the text, which ends flush with the lid
+    panel_back=1.0,   # extra lid thickness behind the panel
     # --- insert ---
     ins_t=1.6, ins_wall=1.6, ins_h=11.0, ins_clear=0.5,
     scoop_r=13.0, scoop_x=165.0,          # finger scoops at the beam
@@ -77,6 +86,33 @@ lip_o = grow(outer, -(wall + lip_clear)); lip_i = grow(lip_o, -lip_t)
 P_top = floor_t + paper_h + ins_t + cal_t + lid_gap + lid_t                      # case height
 RIM = P_top - lid_h
 
+# name panel, seen from above with the latches towards you. The lid prints on this face, so the text and the
+# panel's rim lie on the bed and the panel's floor bridges the gaps between them: keep the gaps short.
+def text(t, size):
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+    out = Polygon()
+    for q in TextPath((0, 0), t, size=size, prop=FontProperties(family=font, weight=font_weight)).to_polygons():
+        out = out.symmetric_difference(Polygon(q).buffer(0))                     # counters are holes
+    x0, _, x1, _ = out.bounds
+    return affinity.translate(out, -(x0 + x1) / 2, 0)
+pcx, pcy = LO / 2 + panel_dx, WO / 2 + panel_dy
+panel = rrect(pcx - panel_w / 2, pcy - panel_h / 2, pcx + panel_w / 2, pcy + panel_h / 2, panel_r)
+base1 = pcy - panel_h / 2 + text_margin
+cap = text('H', model_size).bounds[3]
+letters = unary_union([affinity.translate(text(model_text, model_size), pcx, base1),
+                       affinity.translate(text(name_text, name_size), pcx, base1 + cap + line_gap)]).simplify(.01)
+panel_floor = panel.difference(letters)
+assert panel.buffer(-1.5).contains(letters), 'the text does not fit the panel'
+def widest(s, step=.05):      # diameter of the largest circle that fits in s
+    d = 0
+    while not s.buffer(-(d + step) / 2).is_empty: d += step
+    return d
+thin = min(widest(q) for q in letters.geoms)
+print(f"panel: widest gap to bridge {widest(panel_floor):.1f} mm, {len(letters.geoms)} raised pieces, slimmest is {thin:.2f} mm across; "
+      f"{letters.difference(letters.buffer(-.6).buffer(.61)).area / letters.area:.1%} of the lettering is under 1.2 mm wide; "
+      f"floor area {panel_floor.area:.1f} mm2")
+
 # side profiles in (u, z): u out from the wall, z from the parting line, for the part under the line
 def lug(r=lug_r, a=lug_a):
     s = math.sqrt(.5) * r
@@ -124,7 +160,7 @@ def ext(sk, name, start, dist, op, body, **k):
     p = dict(sketch=sk, name=name, start_offset=start, distance=dist, operation=op, **k)
     p['body_name' if op == 'new' else 'targets'] = body if op == 'new' else [body]
     cmd("solid.extrude", **p)
-for n in "cal_t paper_h floor_t lid_t lid_gap lid_h lip_h bed_ch ins_t ins_h beam_rest rod_lift cup_arm".split():
+for n in "cal_t paper_h floor_t lid_t lid_gap lid_h lip_h panel_d panel_back bed_ch ins_t ins_h beam_rest rod_lift cup_arm".split():
     cmd("parameters.add", name=n, expression=f"{P[n]} mm")
 cmd("parameters.add", name="ins_z", expression="floor_t + paper_h")
 cmd("parameters.add", name="case_h", expression="ins_z + ins_t + cal_t + lid_gap + lid_t")
@@ -143,6 +179,8 @@ ext("Outer", "LidBed", "case_h - bed_ch", "bed_ch", "join", "Lid", taper="-45 de
 sketch("LipOut", lip_o); sketch("LipIn", lip_i)
 ext("LipOut", "LidLip", "rim - lip_h", "lip_h + 0.5", "join", "Lid")
 ext("LipIn", "LidCavity", "rim - lip_h - 1", "lid_h - lid_t + lip_h + 1", "cut", "Lid")
+sketch("PanelBack", grow(panel, 2)); ext("PanelBack", "PanelBack", "case_h - lid_t - panel_back", "panel_back + 0.2", "join", "Lid")
+sketch("PanelFloor", panel_floor); ext("PanelFloor", "NamePanel", "case_h - panel_d", "panel_d + 1", "cut", "Lid")
 # lugs: profiles on planes that ride on the rim, so a height change moves them
 FRONT = {"origin": ["0", "0", "rim"], "x_dir": [0, -1, 0], "y_dir": [0, 0, 1]}            # normal -x
 BACK = {"origin": ["0", f"{WO:.3f} mm", "rim"], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}   # normal +x
@@ -203,7 +241,7 @@ for b, col in (("Base", "#3d4a57"), ("Lid", "#5f7183"), ("Insert", "#e0893a"), (
     cmd("appearance.assign", bodies=[b], color=col)
 
 faces = [{"command": "body.print_face", "params": {"body": b, "point": [round(v, 3) for v in p]}} for b, p in (
-    ("Base", (LO / 2, WO / 2, 0)), ("Lid", (LO / 2, WO / 2, P_top)), ("Insert", (150 + ox, beam_mid + oy, floor_t + paper_h)),
+    ("Base", (LO / 2, WO / 2, 0)), ("Lid", (25, WO / 2, P_top)), ("Insert", (150 + ox, beam_mid + oy, floor_t + paper_h)),
     ("LatchL", (lx[0] + lw / 2, -ua, RIM - 6)), ("LatchR", (lx[1] + lw / 2, -ua, RIM - 6)))]
 chk = [{"command": "inspect.measure", "params": {}}, {"command": "inspect.interference", "params": {}}, {"command": "body.print_faces", "params": {}}]
 json.dump({"commands": C + faces + chk}, open('design.json', 'w'), separators=(',', ':'))

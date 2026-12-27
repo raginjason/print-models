@@ -16,6 +16,7 @@ bg $sc run contents.json --in ../cad/caliper-case.sc --json-out fit.json --resul
 bg $sc run export.json --in ../cad/caliper-case.sc --script-relative --quiet
 shot() { out=$1; shift; bg $sc snapshot "$@" --in ../cad/caliper-case.sc --out "../images/$out.png" --no-grid --no-axes; }
 shot closed --camera '{"target":[123,44,12],"yaw":-0.45,"pitch":0.55,"distance":300}' --width 1200 --height 700
+shot name_panel --camera '{"target":[123,44,29],"yaw":0,"pitch":1.25,"distance":130}' --width 1200 --height 600
 shot open open_view.json --camera '{"target":[123,62,35],"yaw":-0.35,"pitch":0.8,"distance":330}' --width 1200 --height 850
 shot top flat_view.json --camera '{"target":[123,94,20],"yaw":0,"pitch":1.5707,"distance":310}' --width 1200 --height 950
 shot exploded exploded_view.json --camera '{"target":[123,62,58],"yaw":-0.4,"pitch":0.5,"distance":390}' --width 1200 --height 950
