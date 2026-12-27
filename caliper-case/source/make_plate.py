@@ -1,13 +1,14 @@
-"""Lay the exported parts on plates and write them as 3MF, black with white lid text:
-- print/caliper-case.3mf: all parts on one 300 x 300 plate (Creality K1 Max)
-- print/lid-p3c.3mf: the lid alone on a 256 x 256 plate (Bambu P3C), for printing it in two colours
+"""Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white lid text:
+- print/plate-1-lid-insert.3mf: the lid with its text, face down, and the insert (two colours)
+- print/plate-2-base-latches.3mf: the base and both latches (one colour)
 The lid and its text are two parts of one object, so a slicer gives each its own filament and keeps them
-aligned. Also writes print/lid.stl and print/lid-text.stl, which share one origin, and images/plate.png.
+aligned. Also writes print/lid.stl and print/lid-text.stl, which share one origin, and images/plates.png.
 The 3MFs have fixed timestamps, so a rebuild gives the same bytes."""
 import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
-BED, P3C = 300.0, 256.0
+BED = 256.0
+FRONT = 30.0      # plate 1 starts this far back: clear of the corner Bambu printers keep free at the front left
 COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF')]
 BLACK, WHITE = 0, 1
 STL = np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')])
@@ -36,16 +37,18 @@ for f, t in [*parts.items(), ('lid', lid), ('lid-text', text)]: print(f, 'as pri
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
 lid_ob = ('lid', [('lid', lid, BLACK), ('lid-text', text, WHITE)])
-def centred(obs, bed, name):
+def placed(obs, name, front=None):
+    """Centre the objects on the plate, or put them `front` mm from its front edge."""
     v = np.concatenate([t.reshape(-1, 3) for _, ps in obs for _, t, _ in ps])
-    d = (bed - v.max(0) - v.min(0)) / 2; d[2] = 0; v = v + d
-    print(name, 'plate', v.min(0).round(2), v.max(0).round(2))
-    assert (v[:, :2] >= 2).all() and (v[:, :2] <= bed - 2).all(), 'does not fit the plate'
+    d = (BED - v.max(0) - v.min(0)) / 2; d[2] = 0
+    if front is not None: d[1] = front - v.min(0)[1]
+    v = v + d
+    print(name, v.min(0).round(2), v.max(0).round(2))
+    assert (v[:, :2] >= 2).all() and (v[:, :2] <= BED - 2).all(), 'does not fit the plate'
     return [move(ob, d) for ob in obs]
-gap = 4.0; y1 = size(parts['base'])[1] + gap; y2 = y1 + size(lid)[1] + gap; xl = size(parts['base'])[0] + 6
-full = centred([one('base', 'base'), move(lid_ob, [0, y1, 0]), one('insert', 'insert', 0, y2),
-                one('latch-1', 'latch', xl, 40), one('latch-2', 'latch', xl, 80)], BED, 'K1 Max')
-p3c = centred([lid_ob], P3C, 'P3C')
+gap = 4.0; yb = size(parts['base'])[1] + 12
+plate1 = placed([lid_ob, one('insert', 'insert', 0, size(lid)[1] + gap)], 'plate 1', FRONT)
+plate2 = placed([one('base', 'base'), one('latch-1', 'latch', 90, yb), one('latch-2', 'latch', 140, yb)], 'plate 2')
 
 X = '<?xml version="1.0" encoding="UTF-8"?>\n'; O = 'http://schemas.openxmlformats.org/package/2006/'; M = 'http://schemas.microsoft.com/3dmanufacturing/'
 def write_3mf(path, obs):
@@ -68,9 +71,9 @@ def write_3mf(path, obs):
         for n, d in files.items():
             info = zipfile.ZipInfo(n, date_time=(1980, 1, 1, 0, 0, 0)); info.compress_type = zipfile.ZIP_DEFLATED; info.external_attr = 0o644 << 16
             z.writestr(info, d)
-write_3mf('../print/caliper-case.3mf', full); write_3mf('../print/lid-p3c.3mf', p3c)
+write_3mf('../print/plate-1-lid-insert.3mf', plate1); write_3mf('../print/plate-2-base-latches.3mf', plate2)
 
-fig, axes = plt.subplots(1, 2, figsize=(14, 7.4))
+fig, axes = plt.subplots(1, 3, figsize=(20, 7))
 def picture(ax, obs, bed, title, below):
     ax.add_patch(plt.Rectangle((0, 0), bed, bed, fill=False, lw=1.5))
     for name, ps in obs:
@@ -82,8 +85,9 @@ def picture(ax, obs, bed, title, below):
             col = np.repeat(np.broadcast_to(shade, h.shape)[:, None], 3, 1)
             ax.add_collection(PolyCollection(tt[k][..., :2], facecolor=col[k], edgecolor=col[k], lw=.2))
         a = np.concatenate([t.reshape(-1, 3) for _, t, _ in ps]); m = (a.min(0) + a.max(0)) / 2
-        if not below: ax.text(m[0], m[1] - (14 if 'latch' in name else 0), name, ha='center', va='center', fontsize=8, bbox=dict(fc='w', ec='none', alpha=.8, pad=1))
+        if not below: ax.text(m[0], m[1] + (14 if 'latch' in name else 0), name, ha='center', va='center', fontsize=8, bbox=dict(fc='w', ec='none', alpha=.8, pad=1))
     ax.set_xlim(-5, bed + 5); ax.set_ylim((bed + 5, -5) if below else (-5, bed + 5)); ax.set_aspect('equal'); ax.set_title(title); ax.set_facecolor('#9fb6cf')
-picture(axes[0], full, BED, 'caliper-case.3mf: 300 x 300 mm plate (K1 Max), from above', False)
-picture(axes[1], p3c, P3C, 'lid-p3c.3mf: 256 x 256 mm plate (P3C), from under the plate', True)
-plt.tight_layout(); plt.savefig('../images/plate.png', dpi=100)
+picture(axes[0], plate1, BED, 'Plate 1 from above: lid (outer face down) and insert', False)
+picture(axes[1], plate1, BED, 'Plate 1 from under the plate: the text lies face down on it', True)
+picture(axes[2], plate2, BED, 'Plate 2 from above: base and latches', False)
+plt.tight_layout(); plt.savefig('../images/plates.png', dpi=90)
