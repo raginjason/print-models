@@ -19,10 +19,11 @@ P = {
     'margin': 10.0,      # white margin round the pattern, holds the ticks
     'dict': 'DICT_4X4_250',
     # every board has its own marker ids, so a picture with several boards in it tells them apart
-    'floor': {'cols': 11, 'rows': 11, 'first_id': 0},    # 240 x 240 floor tile, ids 0-59
-    'floor2': {'cols': 11, 'rows': 11, 'first_id': 60},  # second floor tile, ids 60-119
-    'wall': {'cols': 11, 'rows': 7, 'first_id': 200},    # 240 x 160 back wall, ids 200-237
-    # a third floor tile would take ids 120-179 (DICT_4X4_250 has 250)
+    # sized so each board leaves a strip of the P3C's 256 mm plate free for the prime tower
+    'floor': {'cols': 9, 'rows': 9, 'first_id': 0},      # 200 x 200 floor tile, ids 0-39
+    'floor2': {'cols': 9, 'rows': 9, 'first_id': 40},    # second floor tile, ids 40-79
+    'wall': {'cols': 9, 'rows': 7, 'first_id': 200},     # 200 x 160 back wall, ids 200-230
+    # a third floor tile would take ids 80-119 (DICT_4X4_250 has 250)
     'corner_r': 6.0,     # board corner radius
     'tick_w': 1.0,       # tick line width (two 0.45 mm lines and a little)
     'tick_in': 1.5,      # ticks start this far in from the board edge (clear of the bed chamfer)

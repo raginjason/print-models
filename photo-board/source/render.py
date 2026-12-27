@@ -46,21 +46,22 @@ n_regions = {b: len(pat['boards'][k]['rings']) for b, k in (('FloorPattern', 'fl
 def members(b): return [b] + [f"{b} ({i})" for i in range(2, n_regions[b] + 1)] if b in n_regions else [b]
 def mv(bodies, **kw): return {"command": "solid.move", "params": {"bodies": bodies, **kw}}
 T = P['T']; cmds = []
+W0 = pat['boards']['floor']['W']            # every board is this wide
 floor = members('FloorBase') + members('FloorPattern')
 floor2 = members('Floor2Base') + members('Floor2Pattern')
 wall = members('WallBase') + members('WallPattern')
 # a board turns face up about its Y axis: x mirrors back to how it reads, the face comes to the top
-cmds += [mv(floor, axis=[0, 1, 0], origin=[120, 0, T/2], angle="180 deg")]
-cmds += [mv(floor2, axis=[0, 1, 0], origin=[120, 0, T/2], angle="180 deg"),
-         mv(floor2, translate=[0, -244 - P["floor2_at"], 0])]
+cmds += [mv(floor, axis=[0, 1, 0], origin=[W0/2, 0, T/2], angle="180 deg")]
+cmds += [mv(floor2, axis=[0, 1, 0], origin=[W0/2, 0, T/2], angle="180 deg"),
+         mv(floor2, translate=[0, -(W0 + 4) - P["floor2_at"], 0])]
 # the wall: face up, then stood up about its bottom edge so its face looks at the floor, then into the feet
-fy = 243.0                                   # the feet's front edge, just behind the floor tiles
+fy = pat['boards']['floor']['H'] + 3.0      # the feet's front edge, just behind the floor tiles
 slot0 = 14.0                                 # the slot starts 14 mm back from a foot's front
-cmds += [mv(wall, axis=[0, 1, 0], origin=[120, 0, T/2], angle="180 deg"),
+cmds += [mv(wall, axis=[0, 1, 0], origin=[W0/2, 0, T/2], angle="180 deg"),
          mv(wall, axis=[1, 0, 0], origin=[0, P['wall_at'], 0], angle="90 deg"),
          mv(wall, translate=[0, fy + slot0 + P['slot_clear'] + T - P['wall_at'], P['foot_base']])]
 # a foot prints on its side profile (x front to back, y up, z along the wall): stand it up and turn it
-for nm, xl in (('FootLeft', 30.0), ('FootRight', 194.0)):
+for nm, xl in (('FootLeft', 25.0), ('FootRight', W0 - 25.0 - P['foot_w'])):
     y0 = 0.0 if nm == 'FootLeft' else 60.0
     cmds += [mv([nm], axis=[1, 0, 0], origin=[P['foot_at'], y0, 0], angle="90 deg"),
              mv([nm], axis=[0, 0, 1], origin=[P['foot_at'], y0, 0], angle="90 deg"),
@@ -73,6 +74,6 @@ view = here / 'setup_view.json'
 view.write_text(json.dumps({"commands": cmds}, separators=(',', ':')))
 sc = str(venv / 'solidcraft')
 subprocess.run([sc, 'snapshot', str(view), '--in', str(here.parent / 'cad' / 'photo-board.sc'), '--out', str(img_dir / 'setup.png'),
-                '--no-axes', '--no-grid', '--camera', json.dumps({"target": [120, 40, 20], "yaw": -0.45, "pitch": 0.75, "distance": 780}),
+                '--no-axes', '--no-grid', '--camera', json.dumps({"target": [W0/2, 30, 20], "yaw": -0.45, "pitch": 0.75, "distance": 660}),
                 '--width', '1400', '--height', '850'], check=True)
 print('pictures written')

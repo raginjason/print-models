@@ -1,8 +1,8 @@
 """SolidCraft commands for the photo board, from pattern.json (run gen_pattern.py first).
 Bodies, each modelled the way it prints (z = 0 is the bed):
-  FloorBase, FloorPattern   240 x 240 floor tile: white base, black pattern 0.6 mm deep in its face
+  FloorBase, FloorPattern   200 x 200 floor tile: white base, black pattern 0.6 mm deep in its face
   Floor2Base, Floor2Pattern a second floor tile, the same with its own marker ids
-  WallBase, WallPattern     240 x 160 back wall, the same way, with its own marker ids
+  WallBase, WallPattern     200 x 160 back wall, the same way, with its own marker ids
   FootLeft, FootRight       two feet that hold the wall upright, printed on their side
 A board prints face down, so its pattern sits in the first layers and the face comes out flat.
 Writes batch_full.json (the design), run_local.json (design plus checks) and export.json (print/ and cad/)."""
