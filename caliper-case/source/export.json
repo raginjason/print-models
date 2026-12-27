@@ -70,18 +70,6 @@
   {
    "command": "file.export_stl",
    "params": {
-    "path": "../print/lid.stl",
-    "bodies": [
-     "Lid"
-    ],
-    "lay_on_print_faces": true,
-    "flat_faces": "compact",
-    "curved_faces": "chord"
-   }
-  },
-  {
-   "command": "file.export_stl",
-   "params": {
     "path": "../print/insert.stl",
     "bodies": [
      "Insert"
@@ -99,6 +87,47 @@
      "LatchL"
     ],
     "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-lid.stl",
+    "bodies": [
+     "Lid"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-lid-text.stl",
+    "bodies": [
+     "LidText",
+     "LidText (2)",
+     "LidText (3)",
+     "LidText (4)",
+     "LidText (5)",
+     "LidText (6)",
+     "LidText (7)",
+     "LidText (8)",
+     "LidText (9)",
+     "LidText (10)",
+     "LidText (11)",
+     "LidText (12)",
+     "LidText (13)",
+     "LidText (14)",
+     "LidText (15)",
+     "LidText (16)",
+     "LidText (17)",
+     "LidText (18)"
+    ],
+    "lay_on_print_faces": false,
     "flat_faces": "compact",
     "curved_faces": "chord"
    }

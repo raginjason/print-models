@@ -8,10 +8,10 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Rod: its 8 mm steel ends sit in two open cups, so the 12.2 mm grip hangs free and is easy to grab
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
-- Five flat PLA parts on one 300 x 300 plate (Creality K1 Max), no supports, tallest part 24 mm: base, lid, insert and two latches
-- Name panel: a 75.6 x 30.5 mm panel recessed 1 mm into the lid, with "Mitutoyo" and the model, CD-6"ASX, in raised plain text (DejaVu Sans Bold, not the logo). The text ends flush with the lid. The lid is 1 mm thicker inside behind the panel, so it stays 2 mm thick there; keep the panel clear of the display body at the left, which needs that room
+- Five PLA parts (the lid has its text as a second body) on one 300 x 300 plate (Creality K1 Max), no supports, tallest part 24 mm: base, lid, insert and two latches
+- Lid text: "Mitutoyo" and the model, CD-6"ASX, in plain letters (DejaVu Sans Bold, not the logo). The text is flat: a second colour inlaid 1 mm deep, level with the lid's surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
 - Walls: 2.4 mm on the base, 2 mm floor and lid, 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
-- About 248 g of PLA if printed solid (1.24 g/cm³), less at normal infill
+- About 247 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 The caliper, rod and papers in the pictures are simple stand-ins.
 
@@ -23,11 +23,19 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 
 ![Closed](images/closed.png)
 
-![Name panel](images/name_panel.png)
+![Lid text](images/lid_text.png)
 
 ![Section through a latch](images/latch.png)
 
-![Plate](images/plate.png)
+![Plates: everything on the K1 Max, and the lid alone on the P3C, seen from under the plate](images/plate.png)
+
+## Printing the lid in two colours
+
+- The lid prints outer face down, so both colours start on the bed and the text comes out flat. Only the bottom 1 mm (5 layers at 0.2 mm) has two colours
+- Use a printer that can change filament by itself. `print/lid-p3c.3mf` has just the lid, for the Bambu P3C's 256 x 256 plate; print the other parts wherever you like
+- In the 3MF files the lid is one object with two parts, `lid` (black) and `lid-text` (white). For other colours, give each part its own filament. For one colour, give both the same filament
+- The 3MFs have no printer or filament settings, so choose your own
+- With STLs, load `lid.stl` and `lid-text.stl` together as one object with two parts: they share one origin, so they line up
 
 ## Assembly
 
@@ -41,7 +49,8 @@ To close, press each latch in until it snaps under the catch. To open, pull the 
 
 ## Files
 
-- `print/caliper-case.3mf`: all five parts on one 300 x 300 plate
+- `print/caliper-case.3mf`: everything on one 300 x 300 plate (K1 Max), colours set
+- `print/lid-p3c.3mf`: the lid and its text on one 256 x 256 plate (P3C), colours set
 - `print/*.stl`: one STL per part, lying on its print face (print `latch.stl` twice)
 - `cad/caliper-case.sc`: SolidCraft design with feature history and height parameters
 - `cad/caliper-case.step`: exact solid geometry for other CAD programs
@@ -63,6 +72,6 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `cal_len`, `beam_w`, `jaw_low`, `jaw_up`, `cal_clear` | caliper pocket |
 | `rod_end_d`, `rod_clear`, `rod_len` | rod cups |
 | `pin_tight`, `pin_loose` | hinge and latch hole sizes over the filament's 1.75 mm |
-| `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid; the build prints the widest gap the panel floor has to bridge (9.0 mm now, keep it under 10) |
-| `panel_w`, `panel_h`, `panel_dx`, `panel_dy`, `panel_d` | panel size, position from the lid's centre, and depth |
+| `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid |
+| `text_dx`, `text_dy`, `inlay_d` | text position from the lid's centre, and depth of the second colour |
 | `latch_t`, `nose_ch`, `hook_gap` | how stiff the latches are and how hard they snap (0.32 mm of spring now) |
