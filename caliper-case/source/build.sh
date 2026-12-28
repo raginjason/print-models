@@ -20,6 +20,7 @@ shot lid_text --camera '{"target":[123,44,29],"yaw":0,"pitch":1.25,"distance":13
 shot open open_view.json --camera '{"target":[123,62,35],"yaw":-0.35,"pitch":0.8,"distance":330}' --width 1200 --height 850
 shot top flat_view.json --camera '{"target":[123,94,20],"yaw":0,"pitch":1.5707,"distance":310}' --width 1200 --height 950
 shot exploded exploded_view.json --camera '{"target":[123,62,58],"yaw":-0.4,"pitch":0.5,"distance":390}' --width 1200 --height 950
+shot scoops open_view.json --camera '{"target":[108,52,14],"yaw":-0.35,"pitch":0.95,"distance":150}' --width 1200 --height 800
 shot latch --section x=52 --camera '{"target":[52,2,15],"yaw":1.5708,"pitch":0,"distance":60}' --width 900 --height 700
 for p in $pids; do wait "$p"; done
 $venv/python make_plate.py

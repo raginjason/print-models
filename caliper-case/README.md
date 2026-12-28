@@ -4,20 +4,23 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 
 - Size: 246.5 x 88.5 x 29.6 mm closed, 107.6 mm front to back with the hinge and latches (9.7 x 4.2 in; the Mitutoyo case is 10.5 x 4.5 in)
 - Papers: 5.5 mm of height under the insert (5 mm for the papers, plus 0.5). The space is 241 mm long and 75 mm wide between the pads that carry the insert
-- Caliper: lies closed and face up, with 1 mm of air between its thickest point (17.5 mm, 11/16 in) and the lid. Finger scoops on both sides of the beam. The pocket outline is scaled from the photos in issue #24, with 1.5 mm of clearance around it and 3 mm past the end of the beam
+- Caliper: lies closed and face up, with 1 mm of air between its thickest point (17.5 mm, 11/16 in) and the lid. The pocket outline is scaled from the photos in issue #24, with 1.5 mm of clearance around it and 3 mm past the end of the beam
+- Finger scoops: one on each side of the beam, right behind the head and near the balance point, 38 mm long with 18 mm of room beside the beam. The insert's floor is open there and 5 mm in under the beam, so fingertips hook under the caliper to lift it. The head and the rest of the beam are still held on both sides
 - Rod: its 8 mm steel ends sit in two open cups, so the 12.2 mm grip hangs free and is easy to grab
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
 - Five PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, insert and two latches
 - Lid text: "Mitutoyo" and the model, CD-6"ASX, in plain letters (DejaVu Sans Bold, not the logo). The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
 - Walls: 2.4 mm on the base, 2 mm floor and lid, 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
-- About 247 g of PLA if printed solid (1.24 g/cm³), less at normal infill
+- About 245 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 The caliper, rod and papers in the pictures are simple stand-ins.
 
 ![Open](images/open.png)
 
 ![From above, lid laid back](images/top.png)
+
+![Finger scoops on both sides of the beam](images/scoops.png)
 
 ![Exploded: the papers go under the insert](images/exploded.png)
 
@@ -71,6 +74,7 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `paper_h` | space under the insert |
 | `cal_t`, `lid_gap` | caliper thickness and the air above it |
 | `cal_len`, `beam_w`, `jaw_low`, `jaw_up`, `cal_clear` | caliper pocket |
+| `scoop_x`, `scoop_l`, `scoop_reach`, `scoop_under` | finger scoops: position along the beam, length, room beside the beam, and how far the floor opens under it |
 | `rod_end_d`, `rod_clear`, `rod_len` | rod cups |
 | `pin_tight`, `pin_loose` | hinge and latch hole sizes over the filament's 1.75 mm |
 | `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid |

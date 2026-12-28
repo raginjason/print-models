@@ -39,8 +39,13 @@ P = dict(
     inlay_d=1.0,                                   # how deep the second colour goes into the 2 mm lid
     # --- insert ---
     ins_t=1.6, ins_wall=1.6, ins_h=11.0, ins_clear=0.5,
-    scoop_r=13.0, scoop_x=165.0,          # finger scoops at the beam
-    rod_x=108.0, rod_y=-26.0,             # rod's left end and axis, in caliper coordinates
+    # finger scoops, one on each side of the beam behind the head, near the caliper's balance point. The floor is
+    # open there too, so a fingertip hooks under the beam
+    scoop_x=104.0, scoop_l=38.0,          # middle (from the jaw end) and length along the beam
+    scoop_reach=18.0,                     # room beside the beam, each side
+    scoop_under=5.0,                      # how far the floor opening goes in under the beam, each side
+    scoop_r=14.0, scoop_rim=2.0,          # corner radius; floor left along the scoop's wall
+    rod_x=129.0, rod_y=-26.0,             # rod's left end and axis, in caliper coordinates
     rod_lift=6.0, cup_l=12.0, cup_wall=2.0, cup_arm=7.0, rod_clear=0.3,
     # --- hinge and latch lugs ---
     fil=1.75, pin_tight=0.2, pin_loose=0.55,   # added to the filament's diameter
@@ -61,7 +66,8 @@ cal = Polygon([(0, jaw_up - 16), (2, jaw_up), (13, jaw_up), (15, 27.5), (72, 27.
                (cal_len, 0), (84, 0), (84, -11), (70, -15), (49, -15), (46, -10), (26, -10), (17.5, -jaw_low), (8, -jaw_low), (0, -8)])
 pocket = unary_union([grow(cal, cal_clear), box(cal_len, -cal_clear, cal_len + tail_clear, beam_w + cal_clear)])
 beam_mid = beam_w / 2
-pocket = unary_union([pocket, Point(scoop_x, beam_mid).buffer(scoop_r, quad_segs=12)])
+scoop = rrect(scoop_x - scoop_l / 2, -scoop_reach, scoop_x + scoop_l / 2, beam_w + scoop_reach, scoop_r)
+pocket = unary_union([pocket, scoop])
 pocket = pocket.buffer(-1).buffer(2, quad_segs=8).buffer(-1, quad_segs=8)       # ease the corners
 off = wall + ins_clear + ins_wall
 bx0, by0, bx1, by1 = pocket.bounds
@@ -79,6 +85,8 @@ walls = walls.difference(pocket.buffer(-0.01)).intersection(ins)
 if walls.geom_type != 'Polygon': walls = max(walls.geoms, key=lambda q: q.area)
 walls = Polygon(walls.exterior, [h for h in walls.interiors if Polygon(h).area > 4])
 rx, ry = rod_x + ox, rod_y + oy
+under = grow(scoop, -scoop_rim).difference(box(0, scoop_under, cal_len, beam_w - scoop_under))      # a strip of floor stays under the beam
+under = at(under.buffer(-1.5).buffer(1.5, quad_segs=6))
 lift = [Point(55 + ox, -31 + oy).buffer(8.5, quad_segs=12),
         LineString([(185 + ox, 27.2 + oy), (203 + ox, 27.2 + oy)]).buffer(6, quad_segs=12)]   # finger holes to lift the insert
 lip_o = grow(outer, -(wall + lip_clear)); lip_i = grow(lip_o, -lip_t)
@@ -224,7 +232,7 @@ sketch("InsIn", grow(ins, -bed_ch)); sketch("Ins", ins); sketch("InsWalls", wall
 ext("InsIn", "InsertBed", "ins_z", "bed_ch", "new", "Insert", taper="45 deg")
 ext("Ins", "InsertFloor", "ins_z + bed_ch", "ins_t - bed_ch", "join", "Insert")
 ext("InsWalls", "InsertWalls", "ins_z + ins_t - 0.2", "ins_h - ins_t + 0.2", "join", "Insert")
-sketch("LiftHoles", unary_union(lift)); ext("LiftHoles", "LiftHoles", "ins_z - 1", "ins_t + 2", "cut", "Insert")
+sketch("LiftHoles", unary_union(lift + [under])); ext("LiftHoles", "LiftHoles", "ins_z - 1", "ins_t + 2", "cut", "Insert")
 bz = at(box(214, -cal_clear - .3, 226, beam_w + cal_clear + .3))
 sketch("BeamRest", bz); ext("BeamRest", "BeamRest", "ins_z + ins_t - 0.2", "beam_rest + 0.2", "join", "Insert")
 er = rod_end_d / 2 + rod_clear; e = .5                                            # rod cups, closed at the outer ends
@@ -275,6 +283,8 @@ json.dump({"commands": contents + [opened]}, open('open_view.json', 'w'), separa
 json.dump({"commands": contents + [turn(["Lid"] + TEXT + bodies, -180, WO + lug_a, RIM)]}, open('flat_view.json', 'w'), separators=(',', ':'))
 json.dump({"commands": contents + [opened, {"command": "solid.move", "params": {"bodies": ["Caliper", "Rod"], "translate": [0, 0, 75]}},
            {"command": "solid.move", "params": {"bodies": ["Insert"], "translate": [0, 0, 40]}}]}, open('exploded_view.json', 'w'), separators=(',', ':'))
+print(f"finger scoops {scoop_l:.0f} mm long, {scoop_reach:.0f} mm beside the beam, floor openings {[round(q.area) for q in under.geoms]} mm2; "
+      f"under the beam a finger has {2.6 + ins_t:.1f} mm down to the underside of the insert, then the {paper_h} mm paper space")
 print(f"case {LO:.1f} x {WO:.1f} x {P_top:.1f} mm, base {RIM:.1f}, lid {lid_h}; latch snap {SNAP:.2f} mm; "
       f"clear under the insert {LO-2*wall:.1f} x {WO-2*(wall+pad_w):.1f} x {paper_h}; "
       f"filament: hinge 2 x {2*hlen-pin_stop-.5:.0f} mm, latch 2 x {2*(hs+lug_w)-pin_stop-.5:.0f} mm")
