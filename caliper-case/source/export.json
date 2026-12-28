@@ -1,0 +1,183 @@
+{
+ "commands": [
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Base",
+    "point": [
+     123.25,
+     44.25,
+     0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Lid",
+    "point": [
+     25,
+     44.25,
+     29.6
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Insert",
+    "point": [
+     156.0,
+     55.25,
+     7.5
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "LatchL",
+    "point": [
+     56.7,
+     -7.7,
+     15.0
+    ]
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "LatchR",
+    "point": [
+     199.2,
+     -7.7,
+     15.0
+    ]
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/base.stl",
+    "bodies": [
+     "Base"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/insert.stl",
+    "bodies": [
+     "Insert"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/latch.stl",
+    "bodies": [
+     "LatchL"
+    ],
+    "lay_on_print_faces": true,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-lid.stl",
+    "bodies": [
+     "Lid"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-lid-text.stl",
+    "bodies": [
+     "LidText",
+     "LidText (2)",
+     "LidText (3)",
+     "LidText (4)",
+     "LidText (5)",
+     "LidText (6)",
+     "LidText (7)",
+     "LidText (8)",
+     "LidText (9)",
+     "LidText (10)",
+     "LidText (11)",
+     "LidText (12)",
+     "LidText (13)",
+     "LidText (14)",
+     "LidText (15)",
+     "LidText (16)",
+     "LidText (17)",
+     "LidText (18)"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "../cad/caliper-case.step",
+    "format": "step"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Lid",
+    "tools": [
+     "LidText",
+     "LidText (2)",
+     "LidText (3)",
+     "LidText (4)",
+     "LidText (5)",
+     "LidText (6)",
+     "LidText (7)",
+     "LidText (8)",
+     "LidText (9)",
+     "LidText (10)",
+     "LidText (11)",
+     "LidText (12)",
+     "LidText (13)",
+     "LidText (14)",
+     "LidText (15)",
+     "LidText (16)",
+     "LidText (17)",
+     "LidText (18)"
+    ],
+    "operation": "join",
+    "name": "OnePieceLid"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-lid-whole.stl",
+    "bodies": [
+     "Lid"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  }
+ ]
+}
