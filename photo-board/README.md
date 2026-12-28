@@ -21,6 +21,13 @@ Two colours on the P3C (or any printer that can change filament): white for the 
 - Open `print/photo-board-floor.3mf`, `print/photo-board-floor2.3mf` and `print/photo-board-wall.3mf` one at a time. Each board is one object made of two parts: give the part named "(white)" white PLA and the part named "(black)" black PLA. The feet are white
 - Print as they lie: pattern face down on the plate. The pattern is the first 0.6 mm (three 0.2 mm layers), so use a 0.2 mm first layer. A textured plate gives a matte face, which shows less glare in photos than a smooth one
 - 3 walls and 15% infill is plenty. The feet print on their side so the slot's walls run along the layers
+- Large flat boards warp as they cool. What helps, from Bambu's warping guide and its forum:
+  - Wash the plate with dish soap first, and use a brim on the tiles and the wall
+  - Bed at 60 to 65 °C on the textured PEI plate
+  - No part cooling for the first 3 layers, and the auxiliary fan at about 40 to 50%
+  - Gyroid infill, which pulls less than straight lines
+  - Leave the board on the plate until the bed is back at room temperature
+- Set the plate's filament order to white first, then black, for the first three layers, so black ooze can't smear into the white margin
 - The black is inlaid into the white, not stacked on top, so the face is flat
 - The slicer needs a prime tower for the colour change, and it only has to be 0.6 mm tall, since only the first three layers have two colours. Bambu Studio moves the parts of a plain 3MF to the middle of the plate, which leaves the tower no room. Set the tile's X position to 105 (Bambu shows the centre) so it sits at the left, then keep the tower in the strip on the right. Saving the plate as a project keeps that layout
 - Bambu Studio says "The 3mf is not from Bambu Lab, load geometry data and color data only" when you open a 3MF. That is expected: it has no printer or filament settings, so choose your own
