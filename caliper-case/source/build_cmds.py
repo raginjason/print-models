@@ -34,8 +34,9 @@ P = dict(
     # --- names on the lid: flat inlaid text in a second colour (company and model name, not the logo), and a line on an arc above and below them ---
     name_text='Mitutoyo', model_text='CD-6"ASX',   # the model as printed on the inspection certificate in issue #24
     font='fonts/Sancreek-Regular.ttf',             # Sancreek, SIL Open Font License (fonts/Sancreek-OFL.txt)
-    name_size=15.0, model_size=13.5,               # font size in mm; capitals are 0.76 of it
-    line_gap=4.5,                                  # top of the model name to the company name's baseline
+    model_font='DejaVu Sans', model_weight='bold', # plain, so the model is easy to read; ships with matplotlib
+    name_size=15.0, model_size=11.8,               # font size in mm; capitals are 0.76 of it in Sancreek, 0.73 in DejaVu
+    line_gap=4.0,                                  # top of the model name's capitals to the company name's baseline
     text_w=75.6,                                   # widest the names may be: the panel on the original case is 75.56 mm
     text_dx=-12.0, name_y=44.0,                    # middle of the English text from the lid's centre; middle of the names from the front edge
     arch_text='GLORIOUS NIPPON MEASURING STEEL', bowl_text='SUPERIOR QUALITY',   # above and below the names
@@ -114,9 +115,9 @@ RIM = P_top - lid_h
 
 # text on the lid, seen from above with the latches towards you. The lid prints on this face, so both colours
 # start on the bed and come out in one flat plane.
-def text(t, size):
+def text(t, size, plain=False):
     from matplotlib.font_manager import FontProperties
-    out = glyphs(t, size, FontProperties(fname=font))
+    out = glyphs(t, size, FontProperties(family=model_font, weight=model_weight) if plain else FontProperties(fname=font))
     x0, _, x1, _ = out.bounds
     return affinity.translate(out, -(x0 + x1) / 2, 0)
 # characters whose strokes sit too close together for the nozzle get them moved apart (heights as shares of the font size)
@@ -147,9 +148,9 @@ def arc(t, up):
     from matplotlib.font_manager import FontProperties
     words, angle = on_arc(t, arc_size, FontProperties(fname=font), arc_r, space_min, up)
     return unary_union(printable_each([q for w in words for q in pieces(w)], stroke_min, space_min, .05)), angle
-cap = text('D', model_size).bounds[3]
+cap = text('H', model_size, True).bounds[3]
 mid_x = LO / 2 + text_dx
-names = unary_union([text(model_text, model_size), affinity.translate(text(name_text, name_size), 0, cap + line_gap)])
+names = unary_union([text(model_text, model_size, True), affinity.translate(text(name_text, name_size), 0, cap + line_gap)])
 names = unary_union(printable_each(pieces(names), stroke_min, space_min, .05))
 assert names.bounds[2] - names.bounds[0] <= text_w, 'the names are wider than text_w'
 names = centred(names, mid_x, name_y)
@@ -176,7 +177,7 @@ plq_letters = centred(plq_letters, plq_x + plq_w / 2, WO / 2)
 assert plq_letters.within(grow(plq, -plq_ch - .8)), 'the plaque text runs into its edge'
 PLQ_TEXT = named("PlaqueText", plq_letters)
 def dims(s): return f"{s.bounds[2] - s.bounds[0]:.1f} x {s.bounds[3] - s.bounds[1]:.1f} mm"
-print(f"lid text: names {dims(names)}, capitals {text('H', name_size).bounds[3]:.1f} and {text('H', model_size).bounds[3]:.1f} mm; "
+print(f"lid text: names {dims(names)}, capitals {text('H', name_size).bounds[3]:.1f} and {cap:.1f} mm; "
       f"arch {dims(arch)}, {arch_deg:.1f} deg, bowl {dims(bowl)}, {bowl_deg:.1f} deg, capitals {text('H', arc_size).bounds[3]:.1f} mm; "
       f"columns {dims(cols)}; {len(TEXT)} pieces, area {letters.area:.0f} mm2")
 print(f"plaque {plq_w} x {plq_h} x {plq_t} mm, text {dims(plq_letters)}, {len(PLQ_TEXT)} pieces, area {plq_letters.area:.0f} mm2; "
@@ -308,16 +309,17 @@ cups = [box(rx - e - cup_wall, ry - er - cup_wall, rx + cup_l, ry + er + cup_wal
 sketch("RodCups", unary_union(cups)); ext("RodCups", "RodCups", "ins_z + ins_t - 0.2", "rod_lift + cup_arm + 0.2", "join", "Insert")
 sketch("RodSlot", box(rx - e, ry - er, rx + rod_len + e, ry + er))
 ext("RodSlot", "RodSlot", "ins_z + ins_t + rod_lift", "cup_arm + 1", "cut", "Insert")
-# lettering and the plaque, last: any feature after them would have to rework hundreds of letter faces
-sketch("LidTextSketch", letters)
-ext("LidTextSketch", "TextPocket", "case_h - inlay_d", "inlay_d + 1", "cut", "Lid")
-ext("LidTextSketch", "TextInlay", "case_h - inlay_d", "inlay_d", "new", "LidText")
+# the plaque, then all lettering last: a feature after it would have to rework hundreds of letter faces, and export.json
+# rolls the design back to PlaqueBlock for the parts without lettering
 # plaque: its face is its lowest side here, and lies on the bed when it prints
 cmd("parameters.add", name="plq_top", expression="case_h - lid_t + plq_recess")
 sketch("PlaqueHole", plq_hole); ext("PlaqueHole", "PlaqueRecess", "case_h - lid_t - 1", "plq_recess + 1", "cut", "Lid")
 sketch("PlaqueFace", grow(plq, -plq_ch)); sketch("PlaqueOutline", plq)
 ext("PlaqueFace", "PlaqueBed", "plq_top - plq_t", "plq_ch", "new", "Plaque", taper="45 deg")
 ext("PlaqueOutline", "PlaqueBlock", "plq_top - plq_t + plq_ch", "plq_t - plq_ch", "join", "Plaque")
+sketch("LidTextSketch", letters)
+ext("LidTextSketch", "TextPocket", "case_h - inlay_d", "inlay_d + 1", "cut", "Lid")
+ext("LidTextSketch", "TextInlay", "case_h - inlay_d", "inlay_d", "new", "LidText")
 sketch("PlaqueTextSketch", plq_letters)
 ext("PlaqueTextSketch", "PlaqueTextPocket", "plq_top - plq_t - 1", "plq_inlay + 1", "cut", "Plaque")
 ext("PlaqueTextSketch", "PlaqueTextInlay", "plq_top - plq_t", "plq_inlay", "new", "PlaqueText")
@@ -340,9 +342,9 @@ json.dump({"commands": faces + [{"command": "file.export_stl", "params": {"path"
            + [{"command": "file.export_stl", "params": {"path": f"raw-{f}.stl", "bodies": b, "lay_on_print_faces": False,
                "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"), (["Plaque"], "plaque"), (PLQ_TEXT, "plaque-text"))]
            + [{"command": "file.export", "params": {"path": "../cad/caliper-case.step", "format": "step"}},
-              # the lid and the plaque as one piece each, lettering included, for print/ (this script doesn't save the design)
-              {"command": "solid.combine", "params": {"target": "Lid", "tools": TEXT, "operation": "join", "name": "OnePieceLid"}},
-              {"command": "solid.combine", "params": {"target": "Plaque", "tools": PLQ_TEXT, "operation": "join", "name": "OnePiecePlaque"}}]
+              # the lid and the plaque as one piece each, for print/: from before the letters are cut out and filled in
+              # (this script doesn't save the design)
+              {"command": "timeline.roll_to", "params": {"feature": "PlaqueBlock"}}]
            + [{"command": "file.export_stl", "params": {"path": f"raw-{b.lower()}-whole.stl", "bodies": [b], "lay_on_print_faces": False,
                "flat_faces": "compact", "curved_faces": "chord"}} for b in ("Lid", "Plaque")]}, open('export.json', 'w'), indent=1)
 

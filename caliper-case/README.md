@@ -10,7 +10,7 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
 - Six PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, plaque, insert and two latches
-- Lid text: "Mitutoyo" and the model, CD-6"ASX, with GLORIOUS NIPPON MEASURING STEEL on an arch above and SUPERIOR QUALITY on a curve below, all in Sancreek, a western display face (not the logo). At the right end, two columns read right to left in brush letters (Yuji Syuku): 武州川崎住三豊作 and 附検査書. The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
+- Lid text: "Mitutoyo", with GLORIOUS NIPPON MEASURING STEEL on an arch above and SUPERIOR QUALITY on a curve below, in Sancreek, a western display face (not the logo). The model, CD-6"ASX, is in plain DejaVu Sans Bold so it is easy to read. At the right end, two columns read right to left in brush letters (Yuji Syuku): 武州川崎住三豊作 and 附検査書. The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
 - Plaque: 24 x 77.4 x 1.2 mm, glued inside the lid at the jaw end, with 公差千分之一吋 and 令和八年十二月吉日 inlaid 0.6 mm deep. It sits in a 1 mm recess, so it stands out only 0.2 mm and leaves 0.8 mm of air above the caliper
 - All lettering: the build opens gaps and thickens strokes to about 0.47 mm, a little over one line from a 0.4 mm nozzle, and moves the crowded strokes of 豊, 書 and 差 slightly apart
 - Walls: 2.4 mm on the base, 2 mm floor and lid (1 mm where the plaque is glued in), 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
@@ -87,7 +87,7 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `scoop_x`, `scoop_l`, `scoop_reach`, `scoop_under` | finger scoops: position along the beam, length, room beside the beam, and how far the floor opens under it |
 | `rod_end_d`, `rod_clear`, `rod_len` | rod cups |
 | `pin_tight`, `pin_loose` | hinge and latch hole sizes over the filament's 1.75 mm |
-| `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid |
+| `name_text`, `model_text`, `font`, `model_font`, `name_size`, `model_size` | lettering on the lid |
 | `text_dx`, `name_y`, `line_gap` | middle of the English text from the lid's centre, middle of the names from the front edge, room between the names |
 | `arch_text`, `bowl_text`, `arc_size`, `arc_r`, `arc_edge` | the curved lines: text, font size, radius, and distance from the lid's edges |
 | `inlay_d` | depth of the second colour |
