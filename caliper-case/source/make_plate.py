@@ -1,8 +1,8 @@
 """Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white lid text:
-- print/plate-1-lid-insert.3mf: the lid with its text, face down, and the insert (two colours)
+- print/plate-1-lid-insert.3mf: the lid with its text and the plaque with its text, both face down, and the insert (two colours)
 - print/plate-2-base-latches.3mf: the base and both latches (one colour)
-The lid is one object with the lettering built in: the letters are a second part of it, only so that a slicer
-can give them their own filament, and they print fused into the lid. Also writes print/lid.stl, the whole lid
+The lid and the plaque are each one object with the lettering built in: the letters are a second part of it, only so that a slicer
+can give them their own filament, and they print fused into it. Also writes print/lid.stl and plaque.stl, each
 as one mesh (an STL holds no colours), and images/plates.png. The colours use the 3MF materials extension, on
 the object and its triangles, as in trash-can-handle-mount.
 The 3MFs have fixed timestamps, so a rebuild gives the same bytes."""
@@ -10,7 +10,8 @@ import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 BED = 256.0
-FRONT = 30.0      # plate 1 starts this far back: clear of the corner Bambu printers keep free at the front left
+FRONT = 3.5       # plate 1 starts this far back; the plaque comes first, so the lid is 30 mm back, clear of the
+                  # corner that Bambu printers keep free at the front left
 COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF')]
 BLACK, WHITE = 0, 1
 STL = np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')])
@@ -26,21 +27,28 @@ def lo(t): return t.reshape(-1, 3).min(0)
 def hi(t): return t.reshape(-1, 3).max(0)
 def size(t): return hi(t) - lo(t)
 
-lid, text = (read(f'raw-{f}.stl') * [1, -1, -1] for f in ('lid', 'lid-text'))
-whole = read('raw-lid-whole.stl') * [1, -1, -1]     # turned over: outer face on the bed
-o = lo(whole); lid, text, whole = lid - o, text - o, whole - o
+def two_colour(name, turn, upright=True):
+    """A part, its lettering, and both as one mesh, face down on the bed."""
+    a, b, whole = (read(f'raw-{f}.stl') * turn for f in (name, f'{name}-text', f'{name}-whole'))
+    if not upright: a, b, whole = (t[..., [1, 0, 2]] * [-1, 1, 1] for t in (a, b, whole))      # a quarter turn
+    o = lo(whole); a, b, whole = a - o, b - o, whole - o
+    assert abs(vol(a) + vol(b) - vol(whole)) < 1, f'the lettering does not fill its pockets in the {name}'
+    assert abs(lo(b)[2]) < 1e-3, f'the text does not reach the face of the {name}'
+    write(f'../print/{name}.stl', whole)
+    return a, b, whole
 vol = lambda t: np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
-assert abs(vol(lid) + vol(text) - vol(whole)) < 1, 'the lettering does not fill its pockets in the lid'
-assert abs(lo(text)[2]) < 1e-3, 'the text does not reach the lid face'
-write('../print/lid.stl', whole)
+lid, text, whole = two_colour('lid', [1, -1, -1])                      # turned over: outer face on the bed
+plaque, plq_text, plq_whole = two_colour('plaque', [1, 1, 1], False)   # its face already points down
 parts = {f: read(f'../print/{f}.stl') for f in ('base', 'insert', 'latch')}
 for f, t in parts.items():
     if f != 'latch' and size(t)[0] < size(t)[1]: t = t[..., [1, 0, 2]] * [-1, 1, 1]
     parts[f] = t - lo(t)
-for f, t in [*parts.items(), ('lid', whole), ('lettering', text)]: print(f, 'as printed', size(t).round(2))
+for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text)]: print(f, 'as printed', size(t).round(2))
 # an object is (name, [(part name, triangles, colour), ...])
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
+plq_at = [90, -size(plaque)[1] - 2.5, 0]              # in the strip in front of the lid, right of the corner Bambu printers keep free
+plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE)])
 lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE)])
 def placed(obs, name, front=None):
     """Centre the objects on the plate, or put them `front` mm from its front edge."""
@@ -52,7 +60,7 @@ def placed(obs, name, front=None):
     assert (v[:, :2] >= 2).all() and (v[:, :2] <= BED - 2).all(), 'does not fit the plate'
     return [move(ob, d) for ob in obs]
 gap = 4.0; yb = size(parts['base'])[1] + 12
-plate1 = placed([lid_ob, one('insert', 'insert', 0, size(lid)[1] + gap)], 'plate 1', FRONT)
+plate1 = placed([plq_ob, lid_ob, one('insert', 'insert', 0, size(lid)[1] + gap)], 'plate 1', FRONT)
 plate2 = placed([one('base', 'base'), one('latch-1', 'latch', 90, yb), one('latch-2', 'latch', 140, yb)], 'plate 2')
 
 X = '<?xml version="1.0" encoding="UTF-8"?>\n'; O = 'http://schemas.openxmlformats.org/package/2006/'; M = 'http://schemas.microsoft.com/3dmanufacturing/'
@@ -92,7 +100,7 @@ def picture(ax, obs, bed, title, below):
         a = np.concatenate([t.reshape(-1, 3) for _, t, _ in ps]); m = (a.min(0) + a.max(0)) / 2
         if not below: ax.text(m[0], m[1] + (14 if 'latch' in name else 0), name, ha='center', va='center', fontsize=8, bbox=dict(fc='w', ec='none', alpha=.8, pad=1))
     ax.set_xlim(-5, bed + 5); ax.set_ylim((bed + 5, -5) if below else (-5, bed + 5)); ax.set_aspect('equal'); ax.set_title(title); ax.set_facecolor('#9fb6cf')
-picture(axes[0], plate1, BED, 'Plate 1 from above: lid (outer face down) and insert', False)
+picture(axes[0], plate1, BED, 'Plate 1 from above: plaque and lid (face down) and insert', False)
 picture(axes[1], plate1, BED, 'Plate 1 from under the plate: the text lies face down on it', True)
 picture(axes[2], plate2, BED, 'Plate 2 from above: base and latches', False)
 plt.tight_layout(); plt.savefig('../images/plates.png', dpi=90)

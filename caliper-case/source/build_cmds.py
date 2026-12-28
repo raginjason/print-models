@@ -1,15 +1,17 @@
-"""SolidCraft commands for the caliper case (issue #24). Edit P, then run build.sh.
+"""SolidCraft commands for the caliper case (issues #24 and #29). Edit P, then run build.sh.
 
 World axes: x along the case (jaws at the left), y from the front (latches, y=0) to the back
-(hinge), z up. Bodies: Base, Lid, LidText (one per letter), Insert, LatchL, LatchR. Hinge and latches turn on pieces of
+(hinge), z up. Bodies: Base, Lid, LidText (one per letter), Plaque, PlaqueText,
+Insert, LatchL, LatchR. Hinge and latches turn on pieces of
 1.75 mm filament.
 
-Writes design.json (the design plus checks), export.json (print faces, STLs, STEP) and
+Writes design.json (the design), check.json (sizes and interference), export.json (print faces, STLs, STEP) and
 contents.json (stand-in caliper, rod and papers, for the fit check and the pictures)."""
 import json, math
 from shapely.geometry import Polygon, Point, LineString, box
 from shapely.ops import unary_union
 from shapely import affinity
+from lettering import glyphs, pieces, printable, respace, too_narrow
 
 P = dict(
     # --- what goes in (issue #24) ---
@@ -35,8 +37,22 @@ P = dict(
     name_size=13.0, model_size=11.8,               # font size in mm; capitals are 0.73 of it
     line_gap=5.0,                                  # top of the model name to the company name's baseline
     text_w=75.6,                                   # widest the text may be: the panel on the original case is 75.56 mm
-    text_dx=0.0, text_dy=0.0,                      # middle of the text, from the lid's centre
+    motto_text='GLORIOUS NIPPON MEASURING STEEL', motto_size=6.03, motto_gap=5.5,   # under the model name; 4.4 mm capitals
+    text_dx=-20.0, text_dy=0.0,                    # middle of the three lines, from the lid's centre
+    # vertical columns, read from the top down and right to left, in brush letters
+    brush_font='fonts/YujiSyuku-Regular.ttf',      # Yuji Syuku, SIL Open Font License (fonts/OFL.txt)
+    lid_cols=('武州川崎住三豊作', '附検査書'), lid_col_size=10.0,   # font size; the characters are about 0.87 of it
+    lid_col_pitch=9.7, lid_col_gap=12.5,           # from one character to the next, and from one column to the next
+    lid_col_drop=9.7,                              # how much lower the left column starts
+    lid_col_edge=8.0,                              # from the text to the right end of the lid
+    stroke_min=.47, space_min=.47,                 # brush strokes and gaps are opened up to this, a little over one 0.42 mm line
     inlay_d=1.0,                                   # how deep the second colour goes into the 2 mm lid
+    # --- plaque glued inside the lid, at the jaw end. It sits in a recess, because the caliper is only lid_gap below ---
+    plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=8.8, plq_col_pitch=8.15, plq_col_gap=10.8,
+    plq_w=24.0, plq_h=77.4, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
+    plq_t=1.2, plq_inlay=0.6,                      # thickness, and depth of its second colour
+    plq_x=8.0,                                     # its left edge, from the end of the case
+    plq_recess=1.0, plq_clear=0.2,                 # how far it sinks into the 2 mm lid, and the room around it
     # --- insert ---
     ins_t=1.6, ins_wall=1.6, ins_h=11.0, ins_clear=0.5,
     # finger scoops, one on each side of the beam behind the head, near the caliper's balance point. The floor is
@@ -96,25 +112,61 @@ RIM = P_top - lid_h
 # text on the lid, seen from above with the latches towards you. The lid prints on this face, so both colours
 # start on the bed and come out in one flat plane.
 def text(t, size):
-    from matplotlib.textpath import TextPath
     from matplotlib.font_manager import FontProperties
-    out = Polygon()
-    for q in TextPath((0, 0), t, size=size, prop=FontProperties(family=font, weight=font_weight)).to_polygons():
-        out = out.symmetric_difference(Polygon(q).buffer(0))                     # counters are holes
+    out = glyphs(t, size, FontProperties(family=font, weight=font_weight))
     x0, _, x1, _ = out.bounds
     return affinity.translate(out, -(x0 + x1) / 2, 0)
-cap = text('H', model_size).bounds[3]
-letters = unary_union([text(model_text, model_size), affinity.translate(text(name_text, name_size), 0, cap + line_gap)]).simplify(.01)
-lx0, ly0, lx1, ly1 = letters.bounds
-assert lx1 - lx0 <= text_w, 'the text is wider than text_w'
-letters = affinity.translate(letters, LO / 2 + text_dx, WO / 2 + text_dy - (ly0 + ly1) / 2)
-TEXT = ["LidText"] + [f"LidText ({i})" for i in range(2, len(letters.geoms) + 1)]      # SolidCraft makes one body per letter
-def widest(s, step=.05):      # diameter of the largest circle that fits in s
-    d = 0
-    while not s.buffer(-(d + step) / 2).is_empty: d += step
-    return d
-print(f"lid text {lx1 - lx0:.1f} x {ly1 - ly0:.1f} mm, capitals {text('H', name_size).bounds[3]:.1f} and {cap:.1f} mm; {len(letters.geoms)} pieces, "
-      f"slimmest {min(widest(q) for q in letters.geoms):.2f} mm across; area {letters.area:.1f} mm2")
+# characters whose strokes sit too close together for the nozzle get them moved apart (heights as shares of the font size)
+RESPACE = {
+    '豊': [(-.3, -.33), (-.07, -.09), (.22, .165), (.42, .455), (.8, .825), (1, 1.025)],
+    '書': [(-.3, -.33), (-.06, -.09), (.2, .135), (.28, .248), (.52, .555), (.84, .855), (1, 1.015)],
+    '差': [(-.3, -.31), (-.07, -.08), (.17, .15), (.58, .60), (.75, .765), (1, 1.015)]}
+def column(t, size, pitch):
+    """A vertical column of brush letters, middle at x=0, top at y=0, one shape per character."""
+    from matplotlib.font_manager import FontProperties
+    out = []
+    for i, c in enumerate(t):
+        q = glyphs(c, size, FontProperties(fname=brush_font))
+        if c in RESPACE: q = respace(q, size, RESPACE[c])
+        q = printable(q, stroke_min, space_min)
+        out.append(affinity.translate(q, -size / 2, -i * pitch))                  # every character is one size wide
+    out = unary_union(out)
+    return affinity.translate(out, 0, -out.bounds[3])
+def columns(cols, size, pitch, gap, drop=0):
+    """Two columns, the first on the right, the second `drop` lower."""
+    a, b = (column(c, size, pitch) for c in cols)
+    return unary_union([a, affinity.translate(b, -gap, -drop)])
+def centred(s, x, y):
+    x0, y0, x1, y1 = s.bounds
+    return affinity.translate(s, x - (x0 + x1) / 2, y - (y0 + y1) / 2)
+cap = text('H', model_size).bounds[3]; motto_cap = text('H', motto_size).bounds[3]
+names = unary_union([text(model_text, model_size), affinity.translate(text(name_text, name_size), 0, cap + line_gap)])
+assert names.bounds[2] - names.bounds[0] <= text_w, 'the names are wider than text_w'
+names = unary_union([names, affinity.translate(text(motto_text, motto_size), 0, -motto_gap - motto_cap)]).simplify(.01)
+names = centred(names, LO / 2 + text_dx, WO / 2 + text_dy)
+cols = columns(lid_cols, lid_col_size, lid_col_pitch, lid_col_gap, lid_col_drop)
+cols = affinity.translate(centred(cols, 0, WO / 2), LO - lid_col_edge - (cols.bounds[2] - cols.bounds[0]) / 2, 0)
+letters = unary_union([names, cols])
+assert names.distance(cols) > 8 and letters.within(grow(outer, -4)), 'the lid text is crowded or runs off the lid'
+def named(n, s): return [n] + [f"{n} ({i})" for i in range(2, len(pieces(s)) + 1)]          # SolidCraft makes one body per letter
+TEXT = named("LidText", letters)
+# the plaque, seen from inside the lid with the hinge at the bottom: x runs the same way as the case, y the other way
+plq = rrect(plq_x, WO / 2 - plq_h / 2, plq_x + plq_w, WO / 2 + plq_h / 2, plq_r)
+plq_hole = grow(plq, plq_clear)
+assert plq_hole.within(lip_i), 'the plaque does not fit inside the lid'
+plq_letters = affinity.scale(columns(plq_cols, plq_col_size, plq_col_pitch, plq_col_gap), 1, -1, origin=(0, 0))
+plq_letters = centred(plq_letters, plq_x + plq_w / 2, WO / 2)
+assert plq_letters.within(grow(plq, -plq_ch - .8)), 'the plaque text runs into its edge'
+PLQ_TEXT = named("PlaqueText", plq_letters)
+def dims(s): return f"{s.bounds[2] - s.bounds[0]:.1f} x {s.bounds[3] - s.bounds[1]:.1f} mm"
+print(f"lid text: names {dims(names)}, capitals {text('H', name_size).bounds[3]:.1f}, {cap:.1f} and {motto_cap:.1f} mm; columns {dims(cols)}; "
+      f"{names.distance(cols):.1f} mm between them; {len(TEXT)} pieces, area {letters.area:.0f} mm2")
+print(f"plaque {plq_w} x {plq_h} x {plq_t} mm, text {dims(plq_letters)}, {len(PLQ_TEXT)} pieces, area {plq_letters.area:.0f} mm2; "
+      f"stands {plq_t - plq_recess:.1f} mm out of the lid, {lid_gap - plq_t + plq_recess:.1f} mm above the caliper")
+for n, q, corner in (('names', names, .15), ('columns', cols, .002), ('plaque', plq_letters, .002)):     # sharp corners in N, M and V: up to .15
+    thin = {w: [round(a, 2) for a in too_narrow(q, w, corner)] for w in (.4, .45)}
+    print(f"  {n}: mm2 of strokes and gaps narrower than", thin)
+    assert max(thin[.4]) < .1, 'a stroke or gap is too narrow for a 0.4 mm nozzle'
 
 # side profiles in (u, z): u out from the wall, z from the parting line, for the part under the line
 def lug(r=lug_r, a=lug_a):
@@ -163,7 +215,7 @@ def ext(sk, name, start, dist, op, body, **k):
     p = dict(sketch=sk, name=name, start_offset=start, distance=dist, operation=op, **k)
     p['body_name' if op == 'new' else 'targets'] = body if op == 'new' else [body]
     cmd("solid.extrude", **p)
-for n in "cal_t paper_h floor_t lid_t lid_gap lid_h lip_h inlay_d bed_ch ins_t ins_h beam_rest rod_lift cup_arm".split():
+for n in "cal_t paper_h floor_t lid_t lid_gap lid_h lip_h inlay_d plq_t plq_inlay plq_recess plq_ch bed_ch ins_t ins_h beam_rest rod_lift cup_arm".split():
     cmd("parameters.add", name=n, expression=f"{P[n]} mm")
 cmd("parameters.add", name="ins_z", expression="floor_t + paper_h")
 cmd("parameters.add", name="case_h", expression="ins_z + ins_t + cal_t + lid_gap + lid_t")
@@ -182,9 +234,6 @@ ext("Outer", "LidBed", "case_h - bed_ch", "bed_ch", "join", "Lid", taper="-45 de
 sketch("LipOut", lip_o); sketch("LipIn", lip_i)
 ext("LipOut", "LidLip", "rim - lip_h", "lip_h + 0.5", "join", "Lid")
 ext("LipIn", "LidCavity", "rim - lip_h - 1", "lid_h - lid_t + lip_h + 1", "cut", "Lid")
-sketch("LidTextSketch", letters)
-ext("LidTextSketch", "TextPocket", "case_h - inlay_d", "inlay_d + 1", "cut", "Lid")
-ext("LidTextSketch", "TextInlay", "case_h - inlay_d", "inlay_d", "new", "LidText")
 # lugs: profiles on planes that ride on the rim, so a height change moves them
 FRONT = {"origin": ["0", "0", "rim"], "x_dir": [0, -1, 0], "y_dir": [0, 0, 1]}            # normal -x
 BACK = {"origin": ["0", f"{WO:.3f} mm", "rim"], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}   # normal +x
@@ -241,26 +290,41 @@ cups = [box(rx - e - cup_wall, ry - er - cup_wall, rx + cup_l, ry + er + cup_wal
 sketch("RodCups", unary_union(cups)); ext("RodCups", "RodCups", "ins_z + ins_t - 0.2", "rod_lift + cup_arm + 0.2", "join", "Insert")
 sketch("RodSlot", box(rx - e, ry - er, rx + rod_len + e, ry + er))
 ext("RodSlot", "RodSlot", "ins_z + ins_t + rod_lift", "cup_arm + 1", "cut", "Insert")
-for b, col in (("Base", "#2b2e31"), ("Lid", "#2b2e31"),  ("Insert", "#e0893a"), ("LatchL", "#e0893a"), ("LatchR", "#e0893a")):
+# lettering and the plaque, last: any feature after them would have to rework hundreds of letter faces
+sketch("LidTextSketch", letters)
+ext("LidTextSketch", "TextPocket", "case_h - inlay_d", "inlay_d + 1", "cut", "Lid")
+ext("LidTextSketch", "TextInlay", "case_h - inlay_d", "inlay_d", "new", "LidText")
+# plaque: its face is its lowest side here, and lies on the bed when it prints
+cmd("parameters.add", name="plq_top", expression="case_h - lid_t + plq_recess")
+sketch("PlaqueHole", plq_hole); ext("PlaqueHole", "PlaqueRecess", "case_h - lid_t - 1", "plq_recess + 1", "cut", "Lid")
+sketch("PlaqueFace", grow(plq, -plq_ch)); sketch("PlaqueOutline", plq)
+ext("PlaqueFace", "PlaqueBed", "plq_top - plq_t", "plq_ch", "new", "Plaque", taper="45 deg")
+ext("PlaqueOutline", "PlaqueBlock", "plq_top - plq_t + plq_ch", "plq_t - plq_ch", "join", "Plaque")
+sketch("PlaqueTextSketch", plq_letters)
+ext("PlaqueTextSketch", "PlaqueTextPocket", "plq_top - plq_t - 1", "plq_inlay + 1", "cut", "Plaque")
+ext("PlaqueTextSketch", "PlaqueTextInlay", "plq_top - plq_t", "plq_inlay", "new", "PlaqueText")
+for b, col in (("Base", "#2b2e31"), ("Lid", "#2b2e31"), ("Plaque", "#2b2e31"), ("Insert", "#e0893a"), ("LatchL", "#e0893a"), ("LatchR", "#e0893a")):
     cmd("appearance.assign", bodies=[b], color=col)
-cmd("appearance.assign", bodies=TEXT, color="#f2f2f2")
+cmd("appearance.assign", bodies=TEXT + PLQ_TEXT, color="#f2f2f2")
 
 faces = [{"command": "body.print_face", "params": {"body": b, "point": [round(v, 3) for v in p]}} for b, p in (
     ("Base", (LO / 2, WO / 2, 0)), ("Lid", (25, WO / 2, P_top)), ("Insert", (150 + ox, beam_mid + oy, floor_t + paper_h)),
     ("LatchL", (lx[0] + lw / 2, -ua, RIM - 6)), ("LatchR", (lx[1] + lw / 2, -ua, RIM - 6)))]
 chk = [{"command": "inspect.measure", "params": {}}, {"command": "inspect.interference", "params": {}}, {"command": "body.print_faces", "params": {}}]
-json.dump({"commands": C + faces + chk}, open('design.json', 'w'), separators=(',', ':'))
+json.dump({"commands": C + faces}, open('design.json', 'w'), separators=(',', ':'))
+json.dump({"commands": chk}, open('check.json', 'w'), indent=1)       # on its own: it takes as long as the design
 stl = {"Base": "base", "Insert": "insert", "LatchL": "latch"}
 json.dump({"commands": faces + [{"command": "file.export_stl", "params": {"path": f"../print/{f}.stl", "bodies": [b], "lay_on_print_faces": True,
            "flat_faces": "compact", "curved_faces": "chord"}} for b, f in stl.items()]
-           # the lid and its text keep their place to each other: make_plate.py turns both over together
+           # the lid, the plaque and their text keep their place to each other: make_plate.py turns both over together
            + [{"command": "file.export_stl", "params": {"path": f"raw-{f}.stl", "bodies": b, "lay_on_print_faces": False,
-               "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"))]
+               "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"), (["Plaque"], "plaque"), (PLQ_TEXT, "plaque-text"))]
            + [{"command": "file.export", "params": {"path": "../cad/caliper-case.step", "format": "step"}},
-              # the lid as one piece, lettering included, for print/lid.stl (this script doesn't save the design)
+              # the lid and the plaque as one piece each, lettering included, for print/ (this script doesn't save the design)
               {"command": "solid.combine", "params": {"target": "Lid", "tools": TEXT, "operation": "join", "name": "OnePieceLid"}},
-              {"command": "file.export_stl", "params": {"path": "raw-lid-whole.stl", "bodies": ["Lid"], "lay_on_print_faces": False,
-               "flat_faces": "compact", "curved_faces": "chord"}}]}, open('export.json', 'w'), indent=1)
+              {"command": "solid.combine", "params": {"target": "Plaque", "tools": PLQ_TEXT, "operation": "join", "name": "OnePiecePlaque"}}]
+           + [{"command": "file.export_stl", "params": {"path": f"raw-{b.lower()}-whole.stl", "bodies": [b], "lay_on_print_faces": False,
+               "flat_faces": "compact", "curved_faces": "chord"}} for b in ("Lid", "Plaque")]}, open('export.json', 'w'), indent=1)
 
 # ---- stand-ins for what goes in the case ----------------------------------------------------
 C.clear(); z0 = floor_t + paper_h + ins_t
@@ -278,9 +342,10 @@ cmd("appearance.assign", bodies=["Caliper"], color="#b8bcc2"); cmd("appearance.a
 cmd("appearance.assign", bodies=["Papers"], color="#f5f5f0")
 contents = list(C); json.dump({"commands": contents + [chk[1]]}, open('contents.json', 'w'), separators=(',', ':'))
 def turn(bodies, deg, y, z): return {"command": "solid.move", "params": {"bodies": bodies, "axis": [1, 0, 0], "origin": [0, round(y, 3), round(z, 3)], "angle": f"{deg} deg"}}
-opened = turn(["Lid"] + TEXT + bodies, -115, WO + lug_a, RIM)
+LIDPARTS = ["Lid", "Plaque"] + TEXT + PLQ_TEXT + bodies
+opened = turn(LIDPARTS, -115, WO + lug_a, RIM)
 json.dump({"commands": contents + [opened]}, open('open_view.json', 'w'), separators=(',', ':'))
-json.dump({"commands": contents + [turn(["Lid"] + TEXT + bodies, -180, WO + lug_a, RIM)]}, open('flat_view.json', 'w'), separators=(',', ':'))
+json.dump({"commands": contents + [turn(LIDPARTS, -180, WO + lug_a, RIM)]}, open('flat_view.json', 'w'), separators=(',', ':'))
 json.dump({"commands": contents + [opened, {"command": "solid.move", "params": {"bodies": ["Caliper", "Rod"], "translate": [0, 0, 75]}},
            {"command": "solid.move", "params": {"bodies": ["Insert"], "translate": [0, 0, 40]}}]}, open('exploded_view.json', 'w'), separators=(',', ':'))
 print(f"finger scoops {scoop_l:.0f} mm long, {scoop_reach:.0f} mm beside the beam, floor openings {[round(q.area) for q in under.geoms]} mm2; "

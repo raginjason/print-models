@@ -1,0 +1,16 @@
+{
+ "commands": [
+  {
+   "command": "inspect.measure",
+   "params": {}
+  },
+  {
+   "command": "inspect.interference",
+   "params": {}
+  },
+  {
+   "command": "body.print_faces",
+   "params": {}
+  }
+ ]
+}

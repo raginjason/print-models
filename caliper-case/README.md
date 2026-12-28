@@ -9,9 +9,11 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Rod: its 8 mm steel ends sit in two open cups, so the 12.2 mm grip hangs free and is easy to grab
 - Insert: rests on six pads and isn't fixed. Lift it by the two finger holes
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
-- Five PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, insert and two latches
-- Lid text: "Mitutoyo" and the model, CD-6"ASX, in plain letters (DejaVu Sans Bold, not the logo). The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
-- Walls: 2.4 mm on the base, 2 mm floor and lid, 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
+- Six PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, plaque, insert and two latches
+- Lid text: "Mitutoyo", the model, CD-6"ASX, and GLORIOUS NIPPON MEASURING STEEL in plain letters (DejaVu Sans Bold, not the logo). At the right end, two columns read right to left in brush letters (Yuji Syuku): 武州川崎住三豊作 and 附検査書. The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
+- Plaque: 24 x 77.4 x 1.2 mm, glued inside the lid at the jaw end, with 公差千分之一吋 and 令和八年十二月吉日 inlaid 0.6 mm deep. It sits in a 1 mm recess, so it stands out only 0.2 mm and leaves 0.8 mm of air above the caliper
+- Brush letters: the build opens gaps and thickens strokes to about 0.47 mm, a little over one line from a 0.4 mm nozzle, and moves the crowded strokes of 豊, 書 and 差 slightly apart
+- Walls: 2.4 mm on the base, 2 mm floor and lid (1 mm where the plaque is glued in), 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
 - About 245 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 The caliper, rod and papers in the pictures are simple stand-ins.
@@ -28,18 +30,23 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 
 ![Lid text](images/lid_text.png)
 
+![The columns at the right end of the lid](images/lid_columns.png)
+
+![The plaque inside the lid](images/plaque.png)
+
 ![Section through a latch](images/latch.png)
 
-![The two P3C plates; the lid text lies face down on plate 1](images/plates.png)
+![The two P3C plates; the lid text and the plaque lie face down on plate 1](images/plates.png)
 
 ## Printing on the Bambu P3C
 
-- Plate 1, `print/plate-1-lid-insert.3mf`: the lid and the insert, in two colours. The lid prints with its lettering face down, so the text comes out flat and level with the lid. Only the bottom 1 mm (5 layers at 0.2 mm) has two colours. The back 38 mm of the plate is free for the slicer's prime tower
+- Plate 1, `print/plate-1-lid-insert.3mf`: the plaque, the lid and the insert, in two colours. The lid and the plaque print with their lettering face down, so the text comes out flat. Only the bottom 1 mm (5 layers at 0.2 mm) has two colours. Print the text with a 0.4 mm nozzle or smaller and 0.2 mm layers. The back 37 mm of the plate is free for the slicer's prime tower
 - Plate 2, `print/plate-2-base-latches.3mf`: the base and both latches, in one colour
 - The parts are 246.5 mm long on a 256 mm plate, so there is under 5 mm at each side: skip the brim and skirt
 - The lettering is built into the lid, not a separate piece. In the 3MF the lid is one object, and its lettering is a second part inside it (`lettering`, white) only so the slicer can give it its own filament. Don't split the object or move the parts
-- If the lid comes in as one colour, open the lid in the object list and set the filament of `lettering`
-- For a lid in one colour, print `lid.stl`: the whole lid as one solid. An STL can't hold colours
+- The plaque is built the same way, with its text as `plaque-lettering`
+- If the lid or the plaque comes in as one colour, open it in the object list and set the filament of its lettering
+- `lid.stl` and `plaque.stl` are each one solid, for printing in one colour. The text doesn't show then, because it is flat. An STL can't hold colours
 - The 3MFs have no printer or filament settings, so choose your own
 
 ## Assembly
@@ -50,6 +57,8 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 4. If a hole is tight, clear it with a 2 mm drill bit. If a pin is loose, put a drop of glue on its outer end only.
 5. Lay the papers in the base and set the insert on top, jaws to the left and the rod to the front.
 
+6. Glue the plaque into the recess inside the lid, text facing out and its top towards the latches. Use a thin film of glue, so it doesn't stand higher, and let it dry before you close the lid.
+
 To close, press each latch in until it snaps under the catch. To open, pull the tab out.
 
 ## Files
@@ -58,7 +67,8 @@ To close, press each latch in until it snaps under the catch. To open, pull the 
 - `print/*.stl`: one STL per part, lying on its print face (print `latch.stl` twice)
 - `cad/caliper-case.sc`: SolidCraft design with feature history and height parameters
 - `cad/caliper-case.step`: exact solid geometry for other CAD programs
-- `source/`: the scripts that generate everything above
+- `source/`: the scripts that generate everything above. `lettering.py` makes the brush letters printable
+- `source/fonts/`: the Yuji Syuku font, under the SIL Open Font License 1.1 (`OFL.txt`)
 
 ## Rebuild
 
@@ -78,5 +88,10 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `rod_end_d`, `rod_clear`, `rod_len` | rod cups |
 | `pin_tight`, `pin_loose` | hinge and latch hole sizes over the filament's 1.75 mm |
 | `name_text`, `model_text`, `font`, `name_size`, `model_size` | lettering on the lid |
-| `text_dx`, `text_dy`, `inlay_d` | text position from the lid's centre, and depth of the second colour |
+| `motto_text`, `motto_size` | the line under the model name |
+| `text_dx`, `text_dy`, `inlay_d` | position of the three lines from the lid's centre, and depth of the second colour |
+| `lid_cols`, `lid_col_size`, `lid_col_drop`, `lid_col_edge` | columns on the lid: text, font size, how much lower the left one starts, distance from the lid's end |
+| `plq_cols`, `plq_col_size`, `plq_x` | plaque text, font size, and the plaque's position |
+| `plq_t`, `plq_inlay`, `plq_recess`, `plq_clear` | plaque thickness, colour depth, how far it sinks into the lid, and the room around it |
+| `stroke_min`, `space_min` | narrowest brush stroke and gap |
 | `latch_t`, `nose_ch`, `hook_gap` | how stiff the latches are and how hard they snap (0.32 mm of spring now) |
