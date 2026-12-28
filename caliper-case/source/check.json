@@ -6,7 +6,16 @@
   },
   {
    "command": "inspect.interference",
-   "params": {}
+   "params": {
+    "bodies": [
+     "Base",
+     "Lid",
+     "Plaque",
+     "Insert",
+     "LatchL",
+     "LatchR"
+    ]
+   }
   },
   {
    "command": "body.print_faces",

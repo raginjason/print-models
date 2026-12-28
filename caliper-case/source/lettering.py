@@ -46,7 +46,8 @@ def _blur(a, sigma):
     for ax in (0, 1): a = np.apply_along_axis(np.convolve, ax, a, k, 'same')
     return a
 
-def printable(s, stroke, gap, rounds=4):
+def printable(s, stroke, gap, detail=.03, rounds=4):
+    """s with every stroke and gap at least as wide as asked. The outline is within `detail` mm, to keep the files small."""
     from matplotlib.path import Path
     import contourpy
     s = s.buffer(.05, quad_segs=4).buffer(-.1, quad_segs=4).buffer(.05, quad_segs=4)      # dry-brush nicks
@@ -66,10 +67,37 @@ def printable(s, stroke, gap, rounds=4):
     r = stroke / 2 - .03
     out = out.buffer(-r, quad_segs=6).buffer(r, quad_segs=6)                             # drop tips too fine to print
     out = out.buffer(r, quad_segs=6).buffer(-r, quad_segs=6)                             # and fill notches too fine to stay open
-    return unary_union([q for q in pieces(out) if q.area > .1]).simplify(.03)
+    return unary_union([q for q in pieces(out) if q.area > .1]).simplify(detail)
+
+def printable_each(shapes, stroke, gap, detail=.03):
+    """printable() for shapes that are at least `gap` apart, side by side on all cores; returns them in the same order."""
+    import multiprocessing
+    with multiprocessing.get_context('fork').Pool() as pool:
+        return pool.starmap(printable, [(q, stroke, gap, detail) for q in shapes])
 
 def too_narrow(s, width, corner=.002):
     """Area of the strokes and of the gaps in s that a circle `width` across doesn't fit into (mm2). Spots up to
     `corner` mm2 don't count: a circle never reaches into a sharp corner, and the nozzle only rounds it off."""
     def rest(a): return sum(q.area for q in pieces(a.difference(a.buffer(-width / 2, quad_segs=16).buffer(width / 2 + .02, quad_segs=16))) if q.area > corner)
     return rest(s), rest(s.buffer(3).difference(s))
+
+def on_arc(t, size, prop, radius, gap, up=True):
+    """Text along a circle, middle of the line at x=0 with its baseline at y=0 there. `up`: an arch, letter tops
+    outwards; otherwise a bowl, letter tops towards the middle of the circle. The letters turn but don't bend, and
+    move apart where they would be closer than `gap`. Returns one shape per word, and the angle of the line in degrees."""
+    from matplotlib.textpath import TextPath
+    s = 1 if up else -1; words, push, last = [[]], 0, None
+    x0 = glyphs(t, size, prop).bounds[0]
+    for i, c in enumerate(t):
+        if c == ' ': words.append([]); last = None; continue
+        end = TextPath((0, 0), t[:i + 1], size=size, prop=prop).get_extents().x1         # where the font puts this letter
+        q = glyphs(c, size, prop); a, _, b, _ = q.bounds
+        q = affinity.translate(q, -(a + b) / 2, s * radius)
+        while True:
+            k = affinity.rotate(q, -s * np.degrees((end - (b - a) / 2 - x0 + push) / radius), origin=(0, 0))
+            if last is None or k.distance(last) >= gap: break
+            push += .01
+        words[-1].append(k); last = k
+    angle = np.degrees((end - x0 + push) / radius)
+    turn = lambda q: affinity.translate(affinity.rotate(q, s * angle / 2, origin=(0, 0)), 0, -s * radius)
+    return [turn(unary_union(w)) for w in words], angle
