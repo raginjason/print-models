@@ -18,7 +18,7 @@ check() {
   "$py" - <<'PY' || return 1
 import importlib, sys
 missing = []
-for mod in ("solidcraft", "shapely", "numpy", "matplotlib"):
+for mod in ("solidcraft", "shapely", "numpy", "matplotlib", "cv2"):
     try:
         importlib.import_module(mod)
     except ImportError:
