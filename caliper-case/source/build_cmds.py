@@ -52,11 +52,11 @@ P = dict(
     lid_col_edge=8.0,                              # from the text to the right end of the lid
     stroke_min=.47, space_min=.47,                 # strokes and gaps are opened up to this, a little over one 0.42 mm line
     # --- plaque glued inside the lid, at the jaw end. It sits in a recess, because the caliper is only lid_gap below ---
-    plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=7.5, plq_col_pitch=6.75, plq_col_gap=10.0,
-    plq_extra=(0, 0, 0, .6),                       # more room after a character of the left column: 年 reaches down to 十
+    plq_cols=('公差千分之一吋', '令和八年師走'), plq_col_size=7.5, plq_col_pitch=6.75, plq_col_gap=10.0,
+    plq_extra=(0, 0, 0, .6),                   # more room after a character of the left column: under 年, which hangs low
     plq_top=2.0,                                   # from the plaque's top edge to the text
-    plq_w=24.5, plq_h=77.5, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
-    # red name seal under the right column: a tall block with the characters left black in it, one above the other
+    plq_w=24.5, plq_h=72.0, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
+    # red name seal under the left column, after the date, where a maker signs: a tall block with the characters left black in it, one above the other
     seal_text='慈英尊', seal_font='fonts/MPLUSRounded1c-ExtraBold.ttf',   # M PLUS Rounded 1c, SIL Open Font License
     seal_w=10.0, seal_h=25.6, seal_drop=1.8,       # the block, and the room between it and the text above
     seal_rim=1.1, seal_gap=0.8,                    # red around the characters, and between them
@@ -132,6 +132,7 @@ def text(t, size, plain=False):
 RESPACE = {
     '豊': [(-.3, -.33), (-.07, -.09), (.22, .165), (.42, .455), (.8, .825), (1, 1.025)],
     '書': [(-.3, -.33), (-.06, -.09), (.2, .135), (.28, .248), (.52, .555), (.84, .855), (1, 1.015)],
+    '師': [(-.3, -.32), (-.09, -.11), (.28, .26), (.42, .445), (.8, .815), (1, 1.015)],
     '差': [(-.3, -.31), (-.07, -.08), (.17, .15), (.58, .60), (.75, .765), (1, 1.015)]}
 def column(t, size, pitch, extra=()):
     """A vertical column of brush letters, middle at x=0, top at y=0, with `extra` room after some characters."""
@@ -196,9 +197,9 @@ def seal(x, y):
     rim = block.difference(box(-w / 2, seal_rim - seal_h, w / 2, -seal_rim))            # keeps its square corners
     red = unary_union([rim, red.buffer(-seal_min / 2, quad_segs=8).buffer(seal_min / 2, quad_segs=8)])
     return affinity.translate(unary_union([q for q in pieces(red) if q.area > .1]).simplify(.01), x, y)
-right_end = affinity.translate(right, 0, -plq_top).bounds[1]
-plq_seal = seal(plq_col_gap / 2, right_end - seal_drop)
-print(f"seal: top {seal_drop - right_end:.2f} mm down, {plq_h + plq_seal.bounds[1]:.2f} mm from the plaque's end, {plq_seal.distance(plq_letters):.2f} mm from the text, "
+date_end = affinity.translate(left, 0, -plq_top).bounds[1]
+plq_seal = seal(-plq_col_gap / 2, date_end - seal_drop)
+print(f"seal: top {seal_drop - date_end:.2f} mm down, {plq_h + plq_seal.bounds[1]:.2f} mm from the plaque's end, {plq_seal.distance(plq_letters):.2f} mm from the text, "
       f"{len(pieces(plq_seal))} pieces, mm2 of red and of black narrower than 0.4 mm: {[round(a, 2) for a in too_narrow(plq_seal, .4, .02)]}")
 assert max(too_narrow(plq_seal, .4, .02)) < .1, 'the seal has strokes or gaps too narrow for a 0.4 mm nozzle'
 plq_letters, plq_seal = (affinity.translate(affinity.scale(q, 1, -1, origin=(0, 0)), plq_x + plq_w / 2, WO / 2 - plq_h / 2) for q in (plq_letters, plq_seal))
