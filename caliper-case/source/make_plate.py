@@ -1,7 +1,7 @@
 """Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white text and a red seal:
-- print/plate-1-lid-insert.3mf: the lid with its text and the plaque with its text, both face down, and the insert (three colours)
+- print/plate-1-lid-insert.3mf: the lid with its text and seal and the plaque with its text, both face down, and the insert (three colours)
 - print/plate-2-base-latches.3mf: the base and both latches (one colour)
-The lid and the plaque are each one object with the lettering built in: the letters are a second part of it, only so that a slicer
+The lid and the plaque are each one object with the lettering and the seal built in: these are parts of it, only so that a slicer
 can give them their own filament, and they print fused into it. Also writes print/lid.stl and plaque.stl, each
 as one mesh (an STL holds no colours), and images/plates.png. The colours use the 3MF materials extension, on
 the object and its triangles, as in trash-can-handle-mount.
@@ -10,7 +10,7 @@ import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 BED = 256.0
-FRONT = 3.0       # plate 1 starts this far back; the plaque comes first, so the lid is 30 mm back, clear of the
+FRONT = 3.5       # plate 1 starts this far back; the plaque comes first, so the lid is 30 mm back, clear of the
                   # corner that Bambu printers keep free at the front left
 COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF'), ('Red PLA', '#C12E1FFF')]
 BLACK, WHITE, RED = 0, 1, 2
@@ -33,23 +33,23 @@ def inlaid(name, inlays, turn, upright=True):
     if not upright: ts = [t[..., [1, 0, 2]] * [-1, 1, 1] for t in ts]                          # a quarter turn
     whole, *ts = [t - lo(ts[0]) for t in ts]
     assert abs(sum(map(vol, ts)) - vol(whole)) < 1, f'the inlays do not fill their pockets in the {name}'
-    assert all(abs(lo(t)[2]) < 1e-3 for t in ts), f'an inlay does not reach the face of the {name}'
+    assert all(abs(lo(t)[2]) < 1e-3 for t in ts[:2]), f'the text does not reach the face of the {name}'
     write(f'../print/{name}.stl', whole)
     return whole, *ts
 vol = lambda t: np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
-whole, lid, text = inlaid('lid', ['text'], [1, -1, -1])                      # turned over: outer face on the bed
-plq_whole, plaque, plq_text, plq_seal = inlaid('plaque', ['text', 'seal'], [1, 1, 1], False)   # its face already points down
+whole, lid, text, seal = inlaid('lid', ['text', 'seal'], [1, -1, -1])        # turned over: outer face on the bed, the seal on top
+plq_whole, plaque, plq_text = inlaid('plaque', ['text'], [1, 1, 1], False)   # its face already points down
 parts = {f: read(f'../print/{f}.stl') for f in ('base', 'insert', 'latch')}
 for f, t in parts.items():
     if f != 'latch' and size(t)[0] < size(t)[1]: t = t[..., [1, 0, 2]] * [-1, 1, 1]
     parts[f] = t - lo(t)
-for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text), ('plaque-seal', plq_seal)]: print(f, 'as printed', size(t).round(2))
+for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text), ('seal', seal)]: print(f, 'as printed', size(t).round(2))
 # an object is (name, [(part name, triangles, colour), ...])
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
 plq_at = [90, -size(plaque)[1] - 2.5, 0]              # in the strip in front of the lid, right of the corner Bambu printers keep free
-plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE), ('plaque-seal', plq_seal + plq_at, RED)])
-lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE)])
+plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE)])
+lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE), ('seal', seal, RED)])
 def placed(obs, name, front=None):
     """Centre the objects on the plate, or put them `front` mm from its front edge."""
     v = np.concatenate([t.reshape(-1, 3) for _, ps in obs for _, t, _ in ps])
@@ -91,7 +91,7 @@ def picture(ax, obs, bed, title, below):
     ax.add_patch(plt.Rectangle((0, 0), bed, bed, fill=False, lw=1.5))
     for name, ps in obs:
         for n, t, c in ps:
-            if c != BLACK and not below: continue                    # the text is on the underside
+            if c == (RED if below else WHITE): continue              # the text is on the underside, the seal on top
             nz = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 2]
             tt = t[nz < -1e-9] if below else t[nz > 1e-9]; h = tt[..., 2].mean(1); k = np.argsort(-h if below else h)
             shade = .9 if c == WHITE else .45 - .35 * h / 24 if below else .25 + .45 * h / 24

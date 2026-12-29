@@ -11,9 +11,9 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
 - Six PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, plaque, insert and two latches
 - Lid text: "Mitutoyo", with GLORIOUS NIPPON MEASURING STEEL on an arch above and SUPERIOR QUALITY on a curve below, in Sancreek, a western display face (not the logo). The model, CD-6"ASX, is in plain DejaVu Sans Bold so it is easy to read. At the right end, two columns read right to left in brush letters (Yuji Syuku): 武州川崎住三豊作 and 附検査書. The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
-- Plaque: 24.5 x 72 x 1.2 mm, glued inside the lid at the jaw end, with 公差千分之一吋 and 令和八年師走 (December, Reiwa 8) in white and a red name seal under the date, all inlaid 0.6 mm deep. It sits in a 1 mm recess, so it stands out only 0.2 mm and leaves 0.8 mm of air above the caliper
-- Seal: a red block, 10 x 25.6 mm, with 慈英尊 (ji-ei-son, for Jason) left black in it, in M PLUS Rounded 1c ExtraBold. The gaps inside the characters are opened to about one printed line; the finest ones are left black
-- All white lettering: the build opens gaps and thickens strokes to about 0.47 mm, a little over one line from a 0.4 mm nozzle, and moves the crowded strokes of 豊, 書 and 差 slightly apart
+- Plaque: 24 x 72 x 1.2 mm, glued inside the lid at the jaw end, with 公差千分之一吋 and 令和八年十二月吉日 inlaid 0.6 mm deep. It sits in a 1 mm recess, so it stands out only 0.2 mm and leaves 0.8 mm of air above the caliper
+- Seal: 慈英尊 (ji-ei-son, for Jason) in red beside the plaque, in the lid itself, tilted 10 degrees like a stamp pressed on by hand. It is a 20 mm square with a rounded 1.5 mm border, in M PLUS Rounded 1c ExtraBold: 慈 over 英 on the right, read first, and 尊 tall on the left. It is flush with the lid and 0.6 mm deep, and sits where the outside has no lettering
+- All lettering: the build opens gaps and thickens strokes to about 0.47 mm, a little over one line from a 0.4 mm nozzle, and moves the crowded strokes of 豊, 書 and 差 slightly apart
 - Walls: 2.4 mm on the base, 2 mm floor and lid (1 mm where the plaque is glued in), 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
 - About 245 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
@@ -33,7 +33,7 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 
 ![The columns at the right end of the lid](images/lid_columns.png)
 
-![The plaque inside the lid](images/plaque.png)
+![The plaque and the seal inside the lid](images/plaque.png)
 
 ![Section through a latch](images/latch.png)
 
@@ -41,12 +41,12 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 
 ## Printing on the Bambu P3C
 
-- Plate 1, `print/plate-1-lid-insert.3mf`: the plaque, the lid and the insert, in three colours: black, white and red. Only the seal on the plaque is red. The lid and the plaque print with their lettering face down, so the text comes out flat. Only the bottom 1 mm (5 layers at 0.2 mm) has more than one colour. Print the text with a 0.4 mm nozzle or smaller and 0.2 mm layers. The back 37 mm of the plate is free for the slicer's prime tower
+- Plate 1, `print/plate-1-lid-insert.3mf`: the plaque, the lid and the insert, in three colours: black, white and red. Only the seal inside the lid is red. The lid and the plaque print with their lettering face down, so the text comes out flat. The white is all in the bottom 1 mm (5 layers at 0.2 mm). The red is in the top 0.6 mm of the lid's 2 mm floor (3 layers, 1.4 to 2 mm up). Print the text with a 0.4 mm nozzle or smaller and 0.2 mm layers. The back 37 mm of the plate is free for the slicer's prime tower
 - Plate 2, `print/plate-2-base-latches.3mf`: the base and both latches, in one colour
 - The parts are 246.5 mm long on a 256 mm plate, so there is under 5 mm at each side: skip the brim and skirt
-- The lettering is built into the lid, not a separate piece. In the 3MF the lid is one object, and its lettering is a second part inside it (`lettering`, white) only so the slicer can give it its own filament. Don't split the object or move the parts
-- The plaque is built the same way, with its text as `plaque-lettering` and its seal as `plaque-seal`
-- Filaments: black PLA, white PLA, and red PLA for `plaque-seal` (the 3MF shows it as `#C12E1F`, the colour of Bambu PLA Basic Red)
+- The lettering is built into the lid, not a separate piece. In the 3MF the lid is one object, and its lettering (`lettering`, white) and seal (`seal`, red) are parts inside it only so the slicer can give them their own filament. Don't split the object or move the parts
+- The plaque is built the same way, with its text as `plaque-lettering`
+- Filaments: black PLA, white PLA, and red PLA for `seal` (the 3MF shows it as `#C12E1F`, the colour of Bambu PLA Basic Red)
 - If the lid or the plaque comes in as one colour, open it in the object list and set the filament of its lettering and seal
 - `lid.stl` and `plaque.stl` are each one solid, for printing in one colour. The text doesn't show then, because it is flat. An STL can't hold colours
 - The 3MFs have no printer or filament settings, so choose your own
@@ -94,8 +94,9 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `arch_text`, `bowl_text`, `arc_size`, `arc_r`, `arc_edge` | the curved lines: text, font size, radius, and distance from the lid's edges |
 | `inlay_d` | depth of the second colour |
 | `lid_cols`, `lid_col_size`, `lid_col_drop`, `lid_col_edge` | columns on the lid: text, font size, how much lower the left one starts, distance from the lid's end |
-| `plq_cols`, `plq_col_size`, `plq_x` | plaque text, font size, and the plaque's position |
-| `seal_text`, `seal_font`, `seal_w`, `seal_h`, `seal_rim`, `seal_drop` | name seal: characters, font, block, red around the characters, distance below the text |
+| `plq_cols`, `plq_col_size`, `plq_col_pitch`, `plq_text_top`, `plq_x` | plaque text, font size, room from one character to the next, top margin, and the plaque's position |
+| `seal_text`, `seal_font`, `seal_w`, `seal_line`, `seal_r`, `seal_pad`, `seal_gap`, `seal_inlay` | name seal: characters, font, size, border width and corner radius, room around and between the characters, depth |
+| `seal_tilt`, `seal_dx`, `seal_up` | tilt, distance from the plaque, and height of its middle above the plaque's lower end |
 | `plq_t`, `plq_inlay`, `plq_recess`, `plq_clear` | plaque thickness, colour depth, how far it sinks into the lid, and the room around it |
 | `stroke_min`, `space_min` | narrowest stroke and gap |
 | `latch_t`, `nose_ch`, `hook_gap` | how stiff the latches are and how hard they snap (0.32 mm of spring now) |
