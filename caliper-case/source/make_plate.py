@@ -1,5 +1,5 @@
-"""Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white lid text:
-- print/plate-1-lid-insert.3mf: the lid with its text and the plaque with its text, both face down, and the insert (two colours)
+"""Lay the exported parts on two 256 x 256 plates (Bambu P3C) and write them as 3MF, black with white text and a red seal:
+- print/plate-1-lid-insert.3mf: the lid with its text and the plaque with its text, both face down, and the insert (three colours)
 - print/plate-2-base-latches.3mf: the base and both latches (one colour)
 The lid and the plaque are each one object with the lettering built in: the letters are a second part of it, only so that a slicer
 can give them their own filament, and they print fused into it. Also writes print/lid.stl and plaque.stl, each
@@ -10,10 +10,10 @@ import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 BED = 256.0
-FRONT = 3.5       # plate 1 starts this far back; the plaque comes first, so the lid is 30 mm back, clear of the
+FRONT = 3.0       # plate 1 starts this far back; the plaque comes first, so the lid is 30 mm back, clear of the
                   # corner that Bambu printers keep free at the front left
-COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF')]
-BLACK, WHITE = 0, 1
+COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF'), ('Red PLA', '#C12E1FFF')]
+BLACK, WHITE, RED = 0, 1, 2
 STL = np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')])
 def read(path):
     b = open(path, 'rb').read(); n = struct.unpack('<I', b[80:84])[0]
@@ -27,28 +27,28 @@ def lo(t): return t.reshape(-1, 3).min(0)
 def hi(t): return t.reshape(-1, 3).max(0)
 def size(t): return hi(t) - lo(t)
 
-def two_colour(name, turn, upright=True):
-    """A part, its lettering, and both as one mesh, face down on the bed."""
-    a, b, whole = (read(f'raw-{f}.stl') * turn for f in (name, f'{name}-text', f'{name}-whole'))
-    if not upright: a, b, whole = (t[..., [1, 0, 2]] * [-1, 1, 1] for t in (a, b, whole))      # a quarter turn
-    o = lo(whole); a, b, whole = a - o, b - o, whole - o
-    assert abs(vol(a) + vol(b) - vol(whole)) < 1, f'the lettering does not fill its pockets in the {name}'
-    assert abs(lo(b)[2]) < 1e-3, f'the text does not reach the face of the {name}'
+def inlaid(name, inlays, turn, upright=True):
+    """A part, its inlays (the second and third colours), and all of it as one mesh, face down on the bed."""
+    ts = [read(f'raw-{f}.stl') * turn for f in (f'{name}-whole', name, *(f'{name}-{i}' for i in inlays))]
+    if not upright: ts = [t[..., [1, 0, 2]] * [-1, 1, 1] for t in ts]                          # a quarter turn
+    whole, *ts = [t - lo(ts[0]) for t in ts]
+    assert abs(sum(map(vol, ts)) - vol(whole)) < 1, f'the inlays do not fill their pockets in the {name}'
+    assert all(abs(lo(t)[2]) < 1e-3 for t in ts), f'an inlay does not reach the face of the {name}'
     write(f'../print/{name}.stl', whole)
-    return a, b, whole
+    return whole, *ts
 vol = lambda t: np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
-lid, text, whole = two_colour('lid', [1, -1, -1])                      # turned over: outer face on the bed
-plaque, plq_text, plq_whole = two_colour('plaque', [1, 1, 1], False)   # its face already points down
+whole, lid, text = inlaid('lid', ['text'], [1, -1, -1])                      # turned over: outer face on the bed
+plq_whole, plaque, plq_text, plq_seal = inlaid('plaque', ['text', 'seal'], [1, 1, 1], False)   # its face already points down
 parts = {f: read(f'../print/{f}.stl') for f in ('base', 'insert', 'latch')}
 for f, t in parts.items():
     if f != 'latch' and size(t)[0] < size(t)[1]: t = t[..., [1, 0, 2]] * [-1, 1, 1]
     parts[f] = t - lo(t)
-for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text)]: print(f, 'as printed', size(t).round(2))
+for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text), ('plaque-seal', plq_seal)]: print(f, 'as printed', size(t).round(2))
 # an object is (name, [(part name, triangles, colour), ...])
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
 plq_at = [90, -size(plaque)[1] - 2.5, 0]              # in the strip in front of the lid, right of the corner Bambu printers keep free
-plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE)])
+plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE), ('plaque-seal', plq_seal + plq_at, RED)])
 lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE)])
 def placed(obs, name, front=None):
     """Centre the objects on the plate, or put them `front` mm from its front edge."""
@@ -91,11 +91,11 @@ def picture(ax, obs, bed, title, below):
     ax.add_patch(plt.Rectangle((0, 0), bed, bed, fill=False, lw=1.5))
     for name, ps in obs:
         for n, t, c in ps:
-            if c == WHITE and not below: continue                    # the text is on the underside
+            if c != BLACK and not below: continue                    # the text is on the underside
             nz = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 2]
             tt = t[nz < -1e-9] if below else t[nz > 1e-9]; h = tt[..., 2].mean(1); k = np.argsort(-h if below else h)
             shade = .9 if c == WHITE else .45 - .35 * h / 24 if below else .25 + .45 * h / 24
-            col = np.repeat(np.broadcast_to(shade, h.shape)[:, None], 3, 1)
+            col = np.tile([.76, .18, .12], (len(k), 1)) if c == RED else np.repeat(np.broadcast_to(shade, h.shape)[:, None], 3, 1)
             ax.add_collection(PolyCollection(tt[k][..., :2], facecolor=col[k], edgecolor=col[k], lw=.2))
         a = np.concatenate([t.reshape(-1, 3) for _, t, _ in ps]); m = (a.min(0) + a.max(0)) / 2
         if not below: ax.text(m[0], m[1] + (14 if 'latch' in name else 0), name, ha='center', va='center', fontsize=8, bbox=dict(fc='w', ec='none', alpha=.8, pad=1))

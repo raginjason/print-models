@@ -240,8 +240,30 @@
      "PlaqueText (19)",
      "PlaqueText (20)",
      "PlaqueText (21)",
-     "PlaqueText (22)",
-     "PlaqueText (23)"
+     "PlaqueText (22)"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-plaque-seal.stl",
+    "bodies": [
+     "PlaqueSeal",
+     "PlaqueSeal (2)",
+     "PlaqueSeal (3)",
+     "PlaqueSeal (4)",
+     "PlaqueSeal (5)",
+     "PlaqueSeal (6)",
+     "PlaqueSeal (7)",
+     "PlaqueSeal (8)",
+     "PlaqueSeal (9)",
+     "PlaqueSeal (10)",
+     "PlaqueSeal (11)",
+     "PlaqueSeal (12)"
     ],
     "lay_on_print_faces": false,
     "flat_faces": "compact",

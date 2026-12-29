@@ -1,7 +1,7 @@
 """SolidCraft commands for the caliper case (issues #24 and #29). Edit P, then run build.sh.
 
 World axes: x along the case (jaws at the left), y from the front (latches, y=0) to the back
-(hinge), z up. Bodies: Base, Lid, LidText (one per letter), Plaque, PlaqueText,
+(hinge), z up. Bodies: Base, Lid, LidText (one per letter), Plaque, PlaqueText, PlaqueSeal,
 Insert, LatchL, LatchR. Hinge and latches turn on pieces of
 1.75 mm filament.
 
@@ -52,9 +52,17 @@ P = dict(
     lid_col_edge=8.0,                              # from the text to the right end of the lid
     stroke_min=.47, space_min=.47,                 # strokes and gaps are opened up to this, a little over one 0.42 mm line
     # --- plaque glued inside the lid, at the jaw end. It sits in a recess, because the caliper is only lid_gap below ---
-    plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=8.8, plq_col_pitch=8.15, plq_col_gap=10.8,
-    plq_w=24.0, plq_h=77.4, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
-    plq_t=1.2, plq_inlay=0.6,                      # thickness, and depth of its second colour
+    plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=7.5, plq_col_pitch=6.75, plq_col_gap=10.0,
+    plq_extra=(0, 0, 0, .6),                       # more room after a character of the left column: 年 reaches down to 十
+    plq_top=2.0,                                   # from the plaque's top edge to the text
+    plq_w=24.5, plq_h=77.5, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
+    # red name seal under the right column: a tall block with the characters left black in it, one above the other
+    seal_text='慈英尊', seal_font='fonts/MPLUSRounded1c-ExtraBold.ttf',   # M PLUS Rounded 1c, SIL Open Font License
+    seal_w=10.0, seal_h=25.6, seal_drop=1.8,       # the block, and the room between it and the text above
+    seal_rim=1.1, seal_gap=0.8,                    # red around the characters, and between them
+    seal_open=.45, seal_min=.43,                   # red gaps inside the characters are opened up to seal_open where there is
+                                                   # room; one that stays under seal_min, about one printed line, is left black
+    plq_t=1.2, plq_inlay=0.6,                      # thickness, and depth of its white text and red seal
     plq_x=8.0,                                     # its left edge, from the end of the case
     plq_recess=1.0, plq_clear=0.2,                 # how far it sinks into the 2 mm lid, and the room around it
     # --- insert ---
@@ -125,15 +133,15 @@ RESPACE = {
     '豊': [(-.3, -.33), (-.07, -.09), (.22, .165), (.42, .455), (.8, .825), (1, 1.025)],
     '書': [(-.3, -.33), (-.06, -.09), (.2, .135), (.28, .248), (.52, .555), (.84, .855), (1, 1.015)],
     '差': [(-.3, -.31), (-.07, -.08), (.17, .15), (.58, .60), (.75, .765), (1, 1.015)]}
-def column(t, size, pitch):
-    """A vertical column of brush letters, middle at x=0, top at y=0, one shape per character."""
+def column(t, size, pitch, extra=()):
+    """A vertical column of brush letters, middle at x=0, top at y=0, with `extra` room after some characters."""
     from matplotlib.font_manager import FontProperties
     out = []
     for c in t:
         q = glyphs(c, size, FontProperties(fname=brush_font))
         if c in RESPACE: q = respace(q, size, RESPACE[c])
         out.append(q)
-    out = unary_union([affinity.translate(q, -size / 2, -i * pitch)               # every character is one size wide
+    out = unary_union([affinity.translate(q, -size / 2, -i * pitch - sum(extra[:i]))               # every character is one size wide
                        for i, q in enumerate(printable_each(out, stroke_min, space_min))])
     return affinity.translate(out, 0, -out.bounds[3])
 def columns(cols, size, pitch, gap, drop=0):
@@ -172,9 +180,30 @@ TEXT = named("LidText", letters)
 plq = rrect(plq_x, WO / 2 - plq_h / 2, plq_x + plq_w, WO / 2 + plq_h / 2, plq_r)
 plq_hole = grow(plq, plq_clear)
 assert plq_hole.within(lip_i), 'the plaque does not fit inside the lid'
-plq_letters = affinity.scale(columns(plq_cols, plq_col_size, plq_col_pitch, plq_col_gap), 1, -1, origin=(0, 0))
-plq_letters = centred(plq_letters, plq_x + plq_w / 2, WO / 2)
-assert plq_letters.within(grow(plq, -plq_ch - .8)), 'the plaque text runs into its edge'
+# drawn as you read it, from the middle of the plaque's top edge
+right, left = column(plq_cols[0], plq_col_size, plq_col_pitch), column(plq_cols[1], plq_col_size, plq_col_pitch, plq_extra)
+plq_letters = affinity.translate(unary_union([affinity.translate(right, plq_col_gap / 2, 0), affinity.translate(left, -plq_col_gap / 2, 0)]), 0, -plq_top)
+def seal(x, y):
+    """The red block with its top edge's middle at x, y: the characters are stretched to their boxes and left open."""
+    from matplotlib.font_manager import FontProperties
+    w = seal_w - 2 * seal_rim; h = (seal_h - 2 * seal_rim - seal_gap * (len(seal_text) - 1)) / len(seal_text)
+    block = box(-seal_w / 2, -seal_h, seal_w / 2, 0); chars = []
+    for i, c in enumerate(seal_text):
+        q = glyphs(c, 10, FontProperties(fname=seal_font)); x0, y0, x1, y1 = q.bounds
+        q = affinity.scale(q, w / (x1 - x0), h / (y1 - y0), origin=(0, 0))
+        chars.append(centred(q, 0, -seal_rim - h / 2 - i * (h + seal_gap)))
+    red = block.difference(unary_union(printable_each(chars, stroke_min, seal_open)))
+    rim = block.difference(box(-w / 2, seal_rim - seal_h, w / 2, -seal_rim))            # keeps its square corners
+    red = unary_union([rim, red.buffer(-seal_min / 2, quad_segs=8).buffer(seal_min / 2, quad_segs=8)])
+    return affinity.translate(unary_union([q for q in pieces(red) if q.area > .1]).simplify(.01), x, y)
+right_end = affinity.translate(right, 0, -plq_top).bounds[1]
+plq_seal = seal(plq_col_gap / 2, right_end - seal_drop)
+print(f"seal: top {seal_drop - right_end:.2f} mm down, {plq_h + plq_seal.bounds[1]:.2f} mm from the plaque's end, {plq_seal.distance(plq_letters):.2f} mm from the text, "
+      f"{len(pieces(plq_seal))} pieces, mm2 of red and of black narrower than 0.4 mm: {[round(a, 2) for a in too_narrow(plq_seal, .4, .02)]}")
+assert max(too_narrow(plq_seal, .4, .02)) < .1, 'the seal has strokes or gaps too narrow for a 0.4 mm nozzle'
+plq_letters, plq_seal = (affinity.translate(affinity.scale(q, 1, -1, origin=(0, 0)), plq_x + plq_w / 2, WO / 2 - plq_h / 2) for q in (plq_letters, plq_seal))
+assert unary_union([plq_letters, plq_seal]).within(grow(plq, -plq_ch - .75)), 'the plaque text runs into its edge'
+SEAL = named("PlaqueSeal", plq_seal)
 PLQ_TEXT = named("PlaqueText", plq_letters)
 def dims(s): return f"{s.bounds[2] - s.bounds[0]:.1f} x {s.bounds[3] - s.bounds[1]:.1f} mm"
 print(f"lid text: names {dims(names)}, capitals {text('H', name_size).bounds[3]:.1f} and {cap:.1f} mm; "
@@ -323,9 +352,13 @@ ext("LidTextSketch", "TextInlay", "case_h - inlay_d", "inlay_d", "new", "LidText
 sketch("PlaqueTextSketch", plq_letters)
 ext("PlaqueTextSketch", "PlaqueTextPocket", "plq_top - plq_t - 1", "plq_inlay + 1", "cut", "Plaque")
 ext("PlaqueTextSketch", "PlaqueTextInlay", "plq_top - plq_t", "plq_inlay", "new", "PlaqueText")
+sketch("PlaqueSealSketch", plq_seal)
+ext("PlaqueSealSketch", "PlaqueSealPocket", "plq_top - plq_t - 1", "plq_inlay + 1", "cut", "Plaque")
+ext("PlaqueSealSketch", "PlaqueSealInlay", "plq_top - plq_t", "plq_inlay", "new", "PlaqueSeal")
 for b, col in (("Base", "#2b2e31"), ("Lid", "#2b2e31"), ("Plaque", "#2b2e31"), ("Insert", "#e0893a"), ("LatchL", "#e0893a"), ("LatchR", "#e0893a")):
     cmd("appearance.assign", bodies=[b], color=col)
 cmd("appearance.assign", bodies=TEXT + PLQ_TEXT, color="#f2f2f2")
+cmd("appearance.assign", bodies=SEAL, color="#c12e1f")
 
 faces = [{"command": "body.print_face", "params": {"body": b, "point": [round(v, 3) for v in p]}} for b, p in (
     ("Base", (LO / 2, WO / 2, 0)), ("Lid", (25, WO / 2, P_top)), ("Insert", (150 + ox, beam_mid + oy, floor_t + paper_h)),
@@ -340,7 +373,7 @@ json.dump({"commands": faces + [{"command": "file.export_stl", "params": {"path"
            "flat_faces": "compact", "curved_faces": "chord"}} for b, f in stl.items()]
            # the lid, the plaque and their text keep their place to each other: make_plate.py turns both over together
            + [{"command": "file.export_stl", "params": {"path": f"raw-{f}.stl", "bodies": b, "lay_on_print_faces": False,
-               "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"), (["Plaque"], "plaque"), (PLQ_TEXT, "plaque-text"))]
+               "flat_faces": "compact", "curved_faces": "chord"}} for b, f in ((["Lid"], "lid"), (TEXT, "lid-text"), (["Plaque"], "plaque"), (PLQ_TEXT, "plaque-text"), (SEAL, "plaque-seal"))]
            + [{"command": "file.export", "params": {"path": "../cad/caliper-case.step", "format": "step"}},
               # the lid and the plaque as one piece each, for print/: from before the letters are cut out and filled in
               # (this script doesn't save the design)
@@ -364,7 +397,7 @@ cmd("appearance.assign", bodies=["Caliper"], color="#b8bcc2"); cmd("appearance.a
 cmd("appearance.assign", bodies=["Papers"], color="#f5f5f0")
 contents = list(C); json.dump({"commands": contents + [inside(["Base", "Lid", "Plaque", "Insert"] + bodies + ["Caliper", "Rod", "Papers"])]}, open('contents.json', 'w'), separators=(',', ':'))
 def turn(bodies, deg, y, z): return {"command": "solid.move", "params": {"bodies": bodies, "axis": [1, 0, 0], "origin": [0, round(y, 3), round(z, 3)], "angle": f"{deg} deg"}}
-LIDPARTS = ["Lid", "Plaque"] + TEXT + PLQ_TEXT + bodies
+LIDPARTS = ["Lid", "Plaque"] + TEXT + PLQ_TEXT + SEAL + bodies
 opened = turn(LIDPARTS, -115, WO + lug_a, RIM)
 json.dump({"commands": contents + [opened]}, open('open_view.json', 'w'), separators=(',', ':'))
 json.dump({"commands": contents + [turn(LIDPARTS, -180, WO + lug_a, RIM)]}, open('flat_view.json', 'w'), separators=(',', ':'))
