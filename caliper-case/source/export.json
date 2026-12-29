@@ -18,7 +18,7 @@
     "point": [
      25,
      44.25,
-     29.6
+     30.6
     ]
    }
   },
@@ -125,7 +125,140 @@
      "LidText (15)",
      "LidText (16)",
      "LidText (17)",
-     "LidText (18)"
+     "LidText (18)",
+     "LidText (19)",
+     "LidText (20)",
+     "LidText (21)",
+     "LidText (22)",
+     "LidText (23)",
+     "LidText (24)",
+     "LidText (25)",
+     "LidText (26)",
+     "LidText (27)",
+     "LidText (28)",
+     "LidText (29)",
+     "LidText (30)",
+     "LidText (31)",
+     "LidText (32)",
+     "LidText (33)",
+     "LidText (34)",
+     "LidText (35)",
+     "LidText (36)",
+     "LidText (37)",
+     "LidText (38)",
+     "LidText (39)",
+     "LidText (40)",
+     "LidText (41)",
+     "LidText (42)",
+     "LidText (43)",
+     "LidText (44)",
+     "LidText (45)",
+     "LidText (46)",
+     "LidText (47)",
+     "LidText (48)",
+     "LidText (49)",
+     "LidText (50)",
+     "LidText (51)",
+     "LidText (52)",
+     "LidText (53)",
+     "LidText (54)",
+     "LidText (55)",
+     "LidText (56)",
+     "LidText (57)",
+     "LidText (58)",
+     "LidText (59)",
+     "LidText (60)",
+     "LidText (61)",
+     "LidText (62)",
+     "LidText (63)",
+     "LidText (64)",
+     "LidText (65)",
+     "LidText (66)",
+     "LidText (67)",
+     "LidText (68)",
+     "LidText (69)",
+     "LidText (70)",
+     "LidText (71)",
+     "LidText (72)",
+     "LidText (73)",
+     "LidText (74)",
+     "LidText (75)",
+     "LidText (76)",
+     "LidText (77)",
+     "LidText (78)",
+     "LidText (79)",
+     "LidText (80)",
+     "LidText (81)",
+     "LidText (82)",
+     "LidText (83)",
+     "LidText (84)",
+     "LidText (85)",
+     "LidText (86)",
+     "LidText (87)",
+     "LidText (88)"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-plaque.stl",
+    "bodies": [
+     "Plaque"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-plaque-text.stl",
+    "bodies": [
+     "PlaqueText",
+     "PlaqueText (2)",
+     "PlaqueText (3)",
+     "PlaqueText (4)",
+     "PlaqueText (5)",
+     "PlaqueText (6)",
+     "PlaqueText (7)",
+     "PlaqueText (8)",
+     "PlaqueText (9)",
+     "PlaqueText (10)",
+     "PlaqueText (11)",
+     "PlaqueText (12)",
+     "PlaqueText (13)",
+     "PlaqueText (14)",
+     "PlaqueText (15)",
+     "PlaqueText (16)",
+     "PlaqueText (17)",
+     "PlaqueText (18)",
+     "PlaqueText (19)",
+     "PlaqueText (20)",
+     "PlaqueText (21)",
+     "PlaqueText (22)",
+     "PlaqueText (23)"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-plaque-seal.stl",
+    "bodies": [
+     "PlaqueSeal",
+     "PlaqueSeal (2)",
+     "PlaqueSeal (3)",
+     "PlaqueSeal (4)",
+     "PlaqueSeal (5)",
+     "PlaqueSeal (6)"
     ],
     "lay_on_print_faces": false,
     "flat_faces": "compact",
@@ -140,31 +273,9 @@
    }
   },
   {
-   "command": "solid.combine",
+   "command": "timeline.roll_to",
    "params": {
-    "target": "Lid",
-    "tools": [
-     "LidText",
-     "LidText (2)",
-     "LidText (3)",
-     "LidText (4)",
-     "LidText (5)",
-     "LidText (6)",
-     "LidText (7)",
-     "LidText (8)",
-     "LidText (9)",
-     "LidText (10)",
-     "LidText (11)",
-     "LidText (12)",
-     "LidText (13)",
-     "LidText (14)",
-     "LidText (15)",
-     "LidText (16)",
-     "LidText (17)",
-     "LidText (18)"
-    ],
-    "operation": "join",
-    "name": "OnePieceLid"
+    "feature": "PlaqueBlock"
    }
   },
   {
@@ -173,6 +284,18 @@
     "path": "raw-lid-whole.stl",
     "bodies": [
      "Lid"
+    ],
+    "lay_on_print_faces": false,
+    "flat_faces": "compact",
+    "curved_faces": "chord"
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "raw-plaque-whole.stl",
+    "bodies": [
+     "Plaque"
     ],
     "lay_on_print_faces": false,
     "flat_faces": "compact",

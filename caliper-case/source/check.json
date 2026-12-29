@@ -1,0 +1,25 @@
+{
+ "commands": [
+  {
+   "command": "inspect.measure",
+   "params": {}
+  },
+  {
+   "command": "inspect.interference",
+   "params": {
+    "bodies": [
+     "Base",
+     "Lid",
+     "Plaque",
+     "Insert",
+     "LatchL",
+     "LatchR"
+    ]
+   }
+  },
+  {
+   "command": "body.print_faces",
+   "params": {}
+  }
+ ]
+}
