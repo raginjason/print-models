@@ -55,12 +55,12 @@ P = dict(
     # It sits in a recess, because the caliper is only lid_gap below. Distances are from its own edges, as you read it.
     plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=8.8, plq_col_pitch=8.15, plq_col_gap=10.8,
     plq_ch=0.4,                                    # chamfer on its face
-    plq_text_x=5.9, plq_text_y=3.45,               # from its left and top edges to the text
-    # red name seal beside the text, a little crooked like a stamp
+    plq_text_x=43.5, plq_text_y=3.45,               # from its left and top edges to the text
+    # red name seal at the lower left, after the date: it reads right to left, and a maker's seal comes last. A little crooked, like a stamp
     seal_text='慈英尊', seal_font='fonts/MPLUSRounded1c-ExtraBold.ttf',   # M PLUS Rounded 1c, SIL Open Font License
     seal_w=20.0, seal_line=1.5, seal_r=2.4,        # square, width of its border, and the border's outer corner radius
     seal_pad=1.2, seal_gap=0.6,                    # from the border to the characters, and between the characters
-    seal_tilt=10.0, seal_x=62.9, seal_up=33.95,    # degrees counterclockwise; its right side from the plaque's left edge; its middle above the lower edge
+    seal_tilt=10.0, seal_x=28.3, seal_up=14.7,    # degrees counterclockwise; its right side from the plaque's left edge; its middle above the lower edge
     plq_t=1.2, plq_inlay=0.6,                      # thickness, and depth of its white text and red seal
     plq_recess=1.0, plq_clear=0.2,                 # how far it sinks into the lid, and the room around it, inside the lip
     lid_web=0.8,                                   # least lid left between the recess and the lettering on the outside
