@@ -18,7 +18,7 @@
     "point": [
      25,
      44.25,
-     29.6
+     30.6
     ]
    }
   },
@@ -251,14 +251,14 @@
   {
    "command": "file.export_stl",
    "params": {
-    "path": "raw-lid-seal.stl",
+    "path": "raw-plaque-seal.stl",
     "bodies": [
-     "LidSeal",
-     "LidSeal (2)",
-     "LidSeal (3)",
-     "LidSeal (4)",
-     "LidSeal (5)",
-     "LidSeal (6)"
+     "PlaqueSeal",
+     "PlaqueSeal (2)",
+     "PlaqueSeal (3)",
+     "PlaqueSeal (4)",
+     "PlaqueSeal (5)",
+     "PlaqueSeal (6)"
     ],
     "lay_on_print_faces": false,
     "flat_faces": "compact",

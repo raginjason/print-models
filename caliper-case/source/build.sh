@@ -21,7 +21,7 @@ shot lid_text --camera '{"target":[123,44,29],"yaw":0,"pitch":1.4,"distance":205
 shot open open_view.json --camera '{"target":[123,62,35],"yaw":-0.35,"pitch":0.8,"distance":330}' --width 1200 --height 850
 shot top flat_view.json --camera '{"target":[123,94,20],"yaw":0,"pitch":1.5707,"distance":310}' --width 1200 --height 950
 shot lid_columns --camera '{"target":[226,44,29],"yaw":0,"pitch":1.5707,"distance":100}' --width 1000 --height 1000
-shot plaque open_view.json --camera '{"target":[44,103,62],"yaw":0,"pitch":0.436,"distance":115}' --width 1200 --height 1000
+shot plaque open_view.json --camera '{"target":[42,103,63],"yaw":0,"pitch":0.436,"distance":115}' --width 1200 --height 1000
 shot exploded exploded_view.json --camera '{"target":[123,62,58],"yaw":-0.4,"pitch":0.5,"distance":390}' --width 1200 --height 950
 shot scoops open_view.json --camera '{"target":[108,52,14],"yaw":-0.35,"pitch":0.95,"distance":150}' --width 1200 --height 800
 shot latch --section x=52 --camera '{"target":[52,2,15],"yaw":1.5708,"pitch":0,"distance":60}' --width 900 --height 700
