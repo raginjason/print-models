@@ -10,8 +10,7 @@ import struct, zipfile, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 BED = 256.0
-FRONT = 3.5       # plate 1 starts this far back, with the plaque, right of the corner that Bambu printers keep free at the front left
-FRONT2 = 30.0     # and plate 2 behind that corner
+FRONT = 30.0      # both plates start this far back, clear of the corner that Bambu printers keep free at the front left
 COLORS = [('Black PLA', '#1A1A1AFF'), ('White PLA', '#F2F2F2FF'), ('Red PLA', '#C12E1FFF')]
 BLACK, WHITE, RED = 0, 1, 2
 STL = np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')])
@@ -27,10 +26,9 @@ def lo(t): return t.reshape(-1, 3).min(0)
 def hi(t): return t.reshape(-1, 3).max(0)
 def size(t): return hi(t) - lo(t)
 
-def inlaid(name, inlays, turn, upright=True):
+def inlaid(name, inlays, turn):
     """A part, its inlays (the second and third colours), and all of it as one mesh, face down on the bed."""
     ts = [read(f'raw-{f}.stl') * turn for f in (f'{name}-whole', name, *(f'{name}-{i}' for i in inlays))]
-    if not upright: ts = [t[..., [1, 0, 2]] * [-1, 1, 1] for t in ts]                          # a quarter turn
     whole, *ts = [t - lo(ts[0]) for t in ts]
     assert abs(sum(map(vol, ts)) - vol(whole)) < 1, f'the inlays do not fill their pockets in the {name}'
     assert all(abs(lo(t)[2]) < 1e-3 for t in ts), f'an inlay does not reach the face of the {name}'
@@ -38,16 +36,17 @@ def inlaid(name, inlays, turn, upright=True):
     return whole, *ts
 vol = lambda t: np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
 whole, lid, text = inlaid('lid', ['text'], [1, -1, -1])                      # turned over: outer face on the bed
-plq_whole, plaque, plq_text, seal = inlaid('plaque', ['text', 'seal'], [1, 1, 1], False)   # its face already points down
+plq_whole, plaque, plq_text, seal = inlaid('plaque', ['text', 'seal'], [1, 1, 1])   # its face already points down
 parts = {f: read(f'../print/{f}.stl') for f in ('base', 'insert', 'latch')}
 for f, t in parts.items():
     if f != 'latch' and size(t)[0] < size(t)[1]: t = t[..., [1, 0, 2]] * [-1, 1, 1]
     parts[f] = t - lo(t)
 for f, t in [*parts.items(), ('lid', whole), ('lettering', text), ('plaque', plq_whole), ('plaque-lettering', plq_text), ('plaque-seal', seal)]: print(f, 'as printed', size(t).round(2))
+gap = 4.0
 # an object is (name, [(part name, triangles, colour), ...])
 def move(ob, d): return ob[0], [(n, t + d, c) for n, t, c in ob[1]]
 one = lambda n, f, x=0, y=0: (n, [(n, parts[f] + [x, y, 0], BLACK)])
-plq_at = [90, -size(plaque)[1] - 2.5, 0]              # in the strip in front of the lid, right of the corner Bambu printers keep free
+plq_at = [(size(lid)[0] - size(plaque)[0]) / 2, -size(plaque)[1] - gap, 0]                      # in front of the lid
 plq_ob = ('plaque', [('plaque', plaque + plq_at, BLACK), ('plaque-lettering', plq_text + plq_at, WHITE), ('plaque-seal', seal + plq_at, RED)])
 lid_ob = ('lid', [('lid', lid, BLACK), ('lettering', text, WHITE)])
 def placed(obs, name, front=None):
@@ -59,9 +58,9 @@ def placed(obs, name, front=None):
     print(name, v.min(0).round(2), v.max(0).round(2))
     assert (v[:, :2] >= 2).all() and (v[:, :2] <= BED - 2).all(), 'does not fit the plate'
     return [move(ob, d) for ob in obs]
-gap = 4.0; yi = size(parts['base'])[1] + gap; yb = yi + size(parts['insert'])[1] + gap
+yi = size(parts['base'])[1] + gap; yb = yi + size(parts['insert'])[1] + gap
 plate1 = placed([plq_ob, lid_ob], 'plate 1', FRONT)
-plate2 = placed([one('base', 'base'), one('insert', 'insert', 0, yi), one('latch-1', 'latch', 90, yb), one('latch-2', 'latch', 140, yb)], 'plate 2', FRONT2)
+plate2 = placed([one('base', 'base'), one('insert', 'insert', 0, yi), one('latch-1', 'latch', 90, yb), one('latch-2', 'latch', 140, yb)], 'plate 2', FRONT)
 
 X = '<?xml version="1.0" encoding="UTF-8"?>\n'; O = 'http://schemas.openxmlformats.org/package/2006/'; M = 'http://schemas.microsoft.com/3dmanufacturing/'
 def write_3mf(path, obs):

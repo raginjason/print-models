@@ -51,18 +51,18 @@ P = dict(
     lid_col_drop=9.7,                              # how much lower the left column starts
     lid_col_edge=8.0,                              # from the text to the right end of the lid
     stroke_min=.47, space_min=.47,                 # strokes and gaps are opened up to this, a little over one 0.42 mm line
-    # --- plaque glued inside the lid, at the jaw end. It sits in a recess, because the caliper is only lid_gap below ---
+    # --- plaque glued inside the lid. It lines the whole inside, so all of it shows the texture of the print plate ---
+    # It sits in a recess, because the caliper is only lid_gap below. Distances are from its own edges, as you read it.
     plq_cols=('公差千分之一吋', '令和八年十二月吉日'), plq_col_size=8.8, plq_col_pitch=8.15, plq_col_gap=10.8,
-    plq_w=62.0, plq_h=77.4, plq_r=2.0, plq_ch=0.4,  # size, corner radius, chamfer on its face
-    plq_edge=2.5,                                  # from the plaque's left and top edges to the text, and from its right edge to the seal
+    plq_ch=0.4,                                    # chamfer on its face
+    plq_text_x=5.9, plq_text_y=3.45,               # from its left and top edges to the text
     # red name seal beside the text, a little crooked like a stamp
     seal_text='慈英尊', seal_font='fonts/MPLUSRounded1c-ExtraBold.ttf',   # M PLUS Rounded 1c, SIL Open Font License
     seal_w=20.0, seal_line=1.5, seal_r=2.4,        # square, width of its border, and the border's outer corner radius
     seal_pad=1.2, seal_gap=0.6,                    # from the border to the characters, and between the characters
-    seal_tilt=10.0, seal_up=33.0,                  # degrees counterclockwise; its middle above the plaque's lower end
+    seal_tilt=10.0, seal_x=62.9, seal_up=33.95,    # degrees counterclockwise; its right side from the plaque's left edge; its middle above the lower edge
     plq_t=1.2, plq_inlay=0.6,                      # thickness, and depth of its white text and red seal
-    plq_x=8.0,                                     # its left edge, from the end of the case
-    plq_recess=1.0, plq_clear=0.2,                 # how far it sinks into the lid, and the room around it
+    plq_recess=1.0, plq_clear=0.2,                 # how far it sinks into the lid, and the room around it, inside the lip
     lid_web=0.8,                                   # least lid left between the recess and the lettering on the outside
     # --- insert ---
     ins_t=1.6, ins_wall=1.6, ins_h=11.0, ins_clear=0.5,
@@ -176,14 +176,13 @@ assert min(room.values()) >= text_clear and letters.within(grow(outer, -text_edg
 def named(n, s): return [n] + [f"{n} ({i})" for i in range(2, len(pieces(s)) + 1)]          # SolidCraft makes one body per letter
 TEXT = named("LidText", letters)
 # the plaque, seen from inside the lid with the hinge at the bottom: x runs the same way as the case, y the other way
-plq = rrect(plq_x, WO / 2 - plq_h / 2, plq_x + plq_w, WO / 2 + plq_h / 2, plq_r)
-plq_hole = grow(plq, plq_clear)
-assert plq_hole.within(lip_i), 'the plaque does not fit inside the lid'
+plq = grow(lip_i, -plq_clear)
+plx, ply, plx1, ply1 = plq.bounds
 def dims(s): return f"{s.bounds[2] - s.bounds[0]:.1f} x {s.bounds[3] - s.bounds[1]:.1f} mm"
 def as_read(s): return affinity.scale(s, 1, -1, origin=(0, 0))
 plq_letters = as_read(columns(plq_cols, plq_col_size, plq_col_pitch, plq_col_gap))
 x0, y0, x1, y1 = plq_letters.bounds
-plq_letters = affinity.translate(plq_letters, plq_x + plq_edge - x0, WO / 2 - plq_h / 2 + plq_edge - y0)
+plq_letters = affinity.translate(plq_letters, plx + plq_text_x - x0, ply + plq_text_y - y0)
 def seal_shape():
     """The seal as you read it, middle at 0, 0: the first two characters down the right half, the last one tall on the left."""
     from matplotlib.font_manager import FontProperties
@@ -194,7 +193,7 @@ def seal_shape():
     block = rrect(-seal_w / 2, -seal_w / 2, seal_w / 2, seal_w / 2, seal_r)
     return unary_union([block.difference(grow(block, -seal_line)), *printable_each(chars, stroke_min, space_min)])
 seal = as_read(affinity.rotate(seal_shape(), seal_tilt, origin=(0, 0)))
-seal = affinity.translate(seal, plq_x + plq_w - plq_edge - seal.bounds[2], WO / 2 + plq_h / 2 - seal_up)
+seal = affinity.translate(seal, plx + seal_x - seal.bounds[2], ply1 - seal_up)
 SEAL = named("PlaqueSeal", seal)
 print(f"seal {dims(seal)} tilted, {len(SEAL)} pieces, {seal.distance(plq_letters):.1f} mm from the text; "
       f"{lid_t - inlay_d - plq_recess:.1f} mm of lid between the plaque's recess and the lettering on the outside")
@@ -204,7 +203,7 @@ PLQ_TEXT = named("PlaqueText", plq_letters)
 print(f"lid text: names {dims(names)}, capitals {text('H', name_size).bounds[3]:.1f} and {cap:.1f} mm; "
       f"arch {dims(arch)}, {arch_deg:.1f} deg, bowl {dims(bowl)}, {bowl_deg:.1f} deg, capitals {text('H', arc_size).bounds[3]:.1f} mm; "
       f"columns {dims(cols)}; {len(TEXT)} pieces, area {letters.area:.0f} mm2")
-print(f"plaque {plq_w} x {plq_h} x {plq_t} mm, text {dims(plq_letters)}, {len(PLQ_TEXT)} pieces, area {plq_letters.area:.0f} mm2; "
+print(f"plaque {plx1 - plx:.1f} x {ply1 - ply:.1f} x {plq_t} mm, text {dims(plq_letters)}, {len(PLQ_TEXT)} pieces, area {plq_letters.area:.0f} mm2; "
       f"stands {plq_t - plq_recess:.1f} mm out of the lid, {lid_gap - plq_t + plq_recess:.1f} mm above the caliper")
 for n, q, corner in (('names', names, .002), ('arch', arch, .002), ('bowl', bowl, .002), ('columns', cols, .002), ('plaque', plq_letters, .002), ('seal', seal, .002)):
     thin = {w: [round(a, 2) for a in too_narrow(q, w, corner)] for w in (.4, .45)}
@@ -337,7 +336,7 @@ ext("RodSlot", "RodSlot", "ins_z + ins_t + rod_lift", "cup_arm + 1", "cut", "Ins
 # rolls the design back to PlaqueBlock for the parts without lettering
 # plaque: its face is its lowest side here, and lies on the bed when it prints
 cmd("parameters.add", name="plq_top", expression="case_h - lid_t + plq_recess")
-sketch("PlaqueHole", plq_hole); ext("PlaqueHole", "PlaqueRecess", "case_h - lid_t - 1", "plq_recess + 1", "cut", "Lid")
+ext("LipIn", "PlaqueRecess", "case_h - lid_t - 1", "plq_recess + 1", "cut", "Lid")        # the whole ceiling, wall to wall
 sketch("PlaqueFace", grow(plq, -plq_ch)); sketch("PlaqueOutline", plq)
 ext("PlaqueFace", "PlaqueBed", "plq_top - plq_t", "plq_ch", "new", "Plaque", taper="45 deg")
 ext("PlaqueOutline", "PlaqueBlock", "plq_top - plq_t + plq_ch", "plq_t - plq_ch", "join", "Plaque")

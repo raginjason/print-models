@@ -11,11 +11,11 @@ Hinged case for a Mitutoyo CD-6"ASX (500-196-30) caliper and its 100 mm calibrat
 - Hinge and latches turn on pieces of 1.75 mm filament, with no metal hardware. The hinge opens past 180 degrees
 - Six PLA parts on two 256 x 256 plates (Bambu P3C), no supports, tallest part 24 mm: base, lid, plaque, insert and two latches
 - Lid text: "Mitutoyo", with GLORIOUS NIPPON MEASURING STEEL on an arch above and SUPERIOR QUALITY on a curve below, in Sancreek, a western display face (not the logo). The model, CD-6"ASX, is in plain DejaVu Sans Bold so it is easy to read. At the right end, two columns read right to left in brush letters (Yuji Syuku): 武州川崎住三豊作 and 附検査書. The text is flat: a second colour built into the lid 1 mm deep, printed in one piece with it and level with its surface. The colours are set to white text on a black case; the insert and latches are orange in the pictures only so they show up
-- Plaque: one 62 x 77.4 x 1.2 mm piece, glued inside the lid at the jaw end, with 公差千分之一吋 and 令和八年十二月吉日 in white and a red seal beside them, all inlaid 0.6 mm deep. It sits in a 1 mm recess, so it stands out only 0.2 mm and leaves 0.8 mm of air above the caliper
+- Plaque: one 237.3 x 79.3 x 1.2 mm piece that lines the whole inside of the lid, so the lid shows one surface with the texture of the print plate. At the jaw end it has 公差千分之一吋 and 令和八年十二月吉日 in white and a red seal beside them, all inlaid 0.6 mm deep. It fits inside the lip with 0.2 mm around it, and leaves 0.8 mm of air above the caliper
 - Seal: 慈英尊 (ji-ei-son, for Jason) in a 20 mm square with a rounded border, tilted 10 degrees like a stamp pressed on by hand. In M PLUS Rounded 1c ExtraBold: 慈 over 英 on the right, read first, and 尊 tall on the left
 - All lettering: the build opens gaps and thickens strokes to about 0.47 mm, a little over one line from a 0.4 mm nozzle, and moves the crowded strokes of 豊, 書 and 差 slightly apart
-- Walls: 2.4 mm on the base, 2 mm floor, 3 mm lid (2 mm where the plaque is glued in, 1 mm of that behind the outside lettering), 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
-- About 273 g of PLA if printed solid (1.24 g/cm³), less at normal infill
+- Walls: 2.4 mm on the base, 2 mm floor, 3.2 mm lid (2 mm, 1 mm of it behind the outside lettering, plus the 1.2 mm plaque glued in), 1.6 mm on the insert (the thinnest), 1.8 mm latch arms
+- About 277 g of PLA if printed solid (1.24 g/cm³), less at normal infill
 
 The caliper, rod and papers in the pictures are simple stand-ins.
 
@@ -41,7 +41,7 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 
 ## Printing on the Bambu P3C
 
-- Plate 1, `print/plate-1-lid-plaque.3mf`: the plaque and the lid, in three colours: black, white and red. Only the seal on the plaque is red. Both print with their lettering face down, so the text comes out flat. Only the bottom 1 mm (5 layers at 0.2 mm) has more than one colour. Print the text with a 0.4 mm nozzle or smaller and 0.2 mm layers. The back 86 mm of the plate is free for the slicer's prime tower
+- Plate 1, `print/plate-1-lid-plaque.3mf`: the plaque and the lid, in three colours: black, white and red. Only the seal on the plaque is red. Both print with their lettering face down, so the text comes out flat. Only the bottom 1 mm (5 layers at 0.2 mm) has more than one colour. Print the text with a 0.4 mm nozzle or smaller and 0.2 mm layers. The back 41 mm of the plate is free for the slicer's prime tower
 - Plate 2, `print/plate-2-base-insert-latches.3mf`: the base, the insert and both latches, in one colour
 - The parts are 246.5 mm long on a 256 mm plate, so there is under 5 mm at each side: skip the brim and skirt
 - The lettering is built into the lid, not a separate piece. In the 3MF the lid is one object, and its lettering is a second part inside it (`lettering`, white) only so the slicer can give it its own filament. Don't split the object or move the parts
@@ -59,7 +59,7 @@ The caliper, rod and papers in the pictures are simple stand-ins.
 4. If a hole is tight, clear it with a 2 mm drill bit. If a pin is loose, put a drop of glue on its outer end only.
 5. Lay the papers in the base and set the insert on top, jaws to the left and the rod to the front.
 
-6. Glue the plaque into the recess inside the lid, text facing out and its top towards the latches. Use a thin film of glue, so it doesn't stand higher, and let it dry before you close the lid.
+6. Glue the plaque into the lid, text facing out, its top towards the latches and the text at the jaw end. Try it dry first: it should drop in without force. Spread a thin film of glue right to the edges, so it lies flat and doesn't stand higher, and let it dry under a flat weight before you close the lid.
 
 To close, press each latch in until it snaps under the catch. To open, pull the tab out.
 
@@ -94,9 +94,9 @@ Sizes are in `P` at the top of `source/build_cmds.py`. The ones most likely to n
 | `arch_text`, `bowl_text`, `arc_size`, `arc_r`, `arc_edge` | the curved lines: text, font size, radius, and distance from the lid's edges |
 | `inlay_d` | depth of the second colour |
 | `lid_cols`, `lid_col_size`, `lid_col_drop`, `lid_col_edge` | columns on the lid: text, font size, how much lower the left one starts, distance from the lid's end |
-| `plq_cols`, `plq_col_size`, `plq_col_pitch`, `plq_w`, `plq_h`, `plq_edge`, `plq_x` | plaque text, font size, distance from one character to the next, the plaque's size, margin around the text and seal, and position |
+| `plq_cols`, `plq_col_size`, `plq_col_pitch`, `plq_text_x`, `plq_text_y` | plaque text, font size, distance from one character to the next, and the text's place from the plaque's left and top edges |
 | `seal_text`, `seal_font`, `seal_w`, `seal_line`, `seal_r`, `seal_pad`, `seal_gap` | name seal: characters, font, size, border width and corner radius, room around and between the characters |
-| `seal_tilt`, `seal_up` | the seal's tilt, and height of its middle above the plaque's lower end |
+| `seal_tilt`, `seal_x`, `seal_up` | the seal's tilt, its right side from the plaque's left edge, and its middle above the lower edge |
 | `lid_t`, `lid_h` | lid thickness and height: change both by the same amount, so the rim, hinge and latches stay where they are |
 | `plq_t`, `plq_inlay`, `plq_recess`, `plq_clear` | plaque thickness, colour depth, how far it sinks into the lid, and the room around it |
 | `stroke_min`, `space_min` | narrowest stroke and gap |
