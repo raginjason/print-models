@@ -1,0 +1,32 @@
+{
+ "commands": [
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Cube",
+    "point": [
+     59.6601,
+     19.5534,
+     0
+    ]
+   }
+  },
+  {
+   "command": "file.export_stl",
+   "params": {
+    "path": "../print/folded-cube.stl",
+    "bodies": [
+     "Cube"
+    ],
+    "lay_on_print_faces": true
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "../cad/folded-cube.step",
+    "format": "step"
+   }
+  }
+ ]
+}
