@@ -1,11 +1,11 @@
 """Put the exported net (STL, lying on its bed face) in the middle of one 300 x 300 plate and write a 3MF with
-its filament declared (3MF materials extension: White PLA, on the object and its triangles), plus a picture.
+its filament declared (3MF materials extension: Black PLA, on the object and its triangles), plus a picture.
 Usage: python make_plate.py STL OUT.3mf OUT_PLATE.png
 Change COLOR to print it in another colour. The 3MF is written with fixed timestamps, so a rebuild gives the same bytes."""
 import struct, sys, zipfile
 import numpy as np
 BED=300.0
-COLOR=('White PLA','#F2F2F2')   # as in build_cmds.py
+COLOR=('Black PLA','#1A1A1A')   # the CAD and its pictures stay light grey, so the edges show
 def read_stl(path):
     b=open(path,'rb').read(); n=struct.unpack('<I',b[80:84])[0]
     assert len(b)==84+50*n, f'{path} is not a binary STL'
@@ -34,7 +34,7 @@ ax.add_patch(plt.Rectangle((0,0),BED,BED,fill=False,lw=1.5,color='k'))
 ax.add_patch(plt.Rectangle((22,22),256,256,fill=False,ls='--',lw=1,color='#555'))
 ax.text(150,281,'P3C bed, 256 mm',ha='center',va='bottom',fontsize=8,color='#333')
 nz=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])[:,2]>1e-9; up=t[nz]; up=up[np.argsort(up[...,2].mean(1))]
-k=up[...,2].mean(1)/t[...,2].max(); rgb=np.array(matplotlib.colors.to_rgb(COLOR[1]))
+k=up[...,2].mean(1)/t[...,2].max(); rgb=np.maximum(matplotlib.colors.to_rgb(COLOR[1]),0.3)   # lifted so a dark filament still shows its edges
 ax.add_collection(PolyCollection(up[...,:2],facecolors=rgb*(0.55+0.45*k[:,None]),edgecolors='face',linewidths=0.3))
 ax.set_xlim(-5,BED+5); ax.set_ylim(-5,BED+5); ax.set_aspect('equal'); ax.set_facecolor('#9fb6cf')
 ax.set_title(f'One part, flat on a 300 x 300 plate (mm); {COLOR[0]}')
